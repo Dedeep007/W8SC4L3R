@@ -1,0 +1,5 @@
+# Only capture and replay need these packages. Python 3.9–3.12.
+torch==2.7.1
+transformers==4.46.1
+tokenizers==0.20.3
+safetensors==0.5.2

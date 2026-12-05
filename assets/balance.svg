@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-labelledby="title">
+  <title id="title">Weight Scaler balance</title>
+  <rect width="72" height="72" rx="14" fill="#102629"/>
+  <g fill="none" stroke="#b9ebcc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 15v40m-10 3h20M14 23h44M19 24l-8 17h16zm34 0-8 17h16z"/>
+    <path d="M11 41a8 6 0 0 0 16 0m18 0a8 6 0 0 0 16 0"/>
+  </g>
+  <circle cx="36" cy="23" r="4" fill="#eec971"/>
+</svg>

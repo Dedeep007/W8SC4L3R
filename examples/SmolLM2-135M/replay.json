@@ -1,0 +1,298 @@
+{
+  "prediction": {
+    "schema_version": 1,
+    "architecture": "LlamaForCausalLM",
+    "config_sha256": "ae47e8e33e916da84b6b728d6cce1a890cd2c33da863fd92492ae725f086d938",
+    "trace_sha256": "a589c9d492b9a1af753228a01ef007647cca1fe1ec705d85a04d1674f8798e84",
+    "provenance": "recorded_ids",
+    "records": 4,
+    "input_positions": 69,
+    "embedding_rows": 49152,
+    "embedding_width": 576,
+    "distinct_input_ids": 54,
+    "distinct_prompt_ids": 50,
+    "additional_ids_from_fed_back_replies": 4,
+    "unused_input_rows": 49098,
+    "unused_row_ranges_half_open": [
+      [
+        0,
+        24
+      ],
+      [
+        25,
+        28
+      ],
+      [
+        29,
+        30
+      ],
+      [
+        31,
+        33
+      ],
+      [
+        34,
+        49
+      ],
+      [
+        50,
+        120
+      ],
+      [
+        121,
+        216
+      ],
+      [
+        217,
+        253
+      ],
+      [
+        254,
+        260
+      ],
+      [
+        261,
+        281
+      ],
+      [
+        283,
+        288
+      ],
+      [
+        289,
+        314
+      ],
+      [
+        315,
+        327
+      ],
+      [
+        328,
+        338
+      ],
+      [
+        340,
+        359
+      ],
+      [
+        360,
+        492
+      ],
+      [
+        493,
+        504
+      ],
+      [
+        505,
+        533
+      ],
+      [
+        534,
+        553
+      ],
+      [
+        554,
+        655
+      ],
+      [
+        656,
+        665
+      ],
+      [
+        666,
+        803
+      ],
+      [
+        804,
+        827
+      ],
+      [
+        828,
+        897
+      ],
+      [
+        898,
+        913
+      ],
+      [
+        914,
+        1094
+      ],
+      [
+        1095,
+        1296
+      ],
+      [
+        1297,
+        1398
+      ],
+      [
+        1399,
+        1517
+      ],
+      [
+        1518,
+        2049
+      ],
+      [
+        2050,
+        2109
+      ],
+      [
+        2110,
+        2229
+      ],
+      [
+        2230,
+        2268
+      ],
+      [
+        2269,
+        2976
+      ],
+      [
+        2977,
+        3557
+      ],
+      [
+        3558,
+        3630
+      ],
+      [
+        3631,
+        3964
+      ],
+      [
+        3965,
+        4108
+      ],
+      [
+        4109,
+        5033
+      ],
+      [
+        5034,
+        5652
+      ],
+      [
+        5653,
+        6330
+      ],
+      [
+        6331,
+        7499
+      ],
+      [
+        7500,
+        10055
+      ],
+      [
+        10056,
+        10455
+      ],
+      [
+        10456,
+        12335
+      ],
+      [
+        12336,
+        13269
+      ],
+      [
+        13270,
+        18075
+      ],
+      [
+        18076,
+        19659
+      ],
+      [
+        19660,
+        28910
+      ],
+      [
+        28911,
+        30658
+      ],
+      [
+        30659,
+        30858
+      ],
+      [
+        30859,
+        37189
+      ],
+      [
+        37190,
+        49152
+      ]
+    ],
+    "tie_word_embeddings": true,
+    "claim": "inapplicable_shared_output",
+    "free_input_parameters_lower_bound": null
+  },
+  "checkpoint_safetensors_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+  "runtime": {
+    "torch": "2.7.1+cu118",
+    "transformers": "4.46.1",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 2
+  },
+  "intervention": {
+    "rows_changed": 49098,
+    "seed": 42,
+    "scale": 0.125,
+    "shared_input_output_parameter": true
+  },
+  "rows_without_tokenizer_entries": 0,
+  "unused_rows_with_tokenizer_entries": 49098,
+  "recorded_contexts": [
+    {
+      "positions": 19,
+      "logits_compared": 933888,
+      "unequal_logits": 932862,
+      "max_abs_logit_delta": 6.714444160461426,
+      "max_delta_on_used_output_ids": 0.0
+    },
+    {
+      "positions": 15,
+      "logits_compared": 737280,
+      "unequal_logits": 736470,
+      "max_abs_logit_delta": 6.873601913452148,
+      "max_delta_on_used_output_ids": 0.0
+    },
+    {
+      "positions": 18,
+      "logits_compared": 884736,
+      "unequal_logits": 883764,
+      "max_abs_logit_delta": 9.806790351867676,
+      "max_delta_on_used_output_ids": 0.0
+    },
+    {
+      "positions": 17,
+      "logits_compared": 835584,
+      "unequal_logits": 834666,
+      "max_abs_logit_delta": 11.247450828552246,
+      "max_delta_on_used_output_ids": 0.0
+    }
+  ],
+  "all_recorded_logits": 3391488,
+  "unequal_recorded_logits": 3387762,
+  "max_recorded_abs_logit_delta": 11.247450828552246,
+  "positive_control": {
+    "positions": 1,
+    "logits_compared": 49152,
+    "unequal_logits": 49152,
+    "max_abs_logit_delta": 16.316139221191406,
+    "max_delta_on_used_output_ids": 5.1275787353515625,
+    "input_id": 50,
+    "text": "B"
+  },
+  "checks": {
+    "recorded_logits_follow_tying_prediction": true,
+    "used_output_columns_unchanged_on_recorded_contexts": true,
+    "new_token_context_changes_logits": true
+  },
+  "passed": true
+}

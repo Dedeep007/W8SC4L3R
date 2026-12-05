@@ -1,0 +1,298 @@
+{
+  "prediction": {
+    "schema_version": 1,
+    "architecture": "GPTNeoXForCausalLM",
+    "config_sha256": "98836a548df9770aa94acfcec6be7bc3d286c29d02f39baa473e60d4ac8abe44",
+    "trace_sha256": "0f56cf1077d81655ac86f09582c7861feae9661d16e439d95d090d8e8fe622d3",
+    "provenance": "recorded_ids",
+    "records": 4,
+    "input_positions": 69,
+    "embedding_rows": 50304,
+    "embedding_width": 512,
+    "distinct_input_ids": 54,
+    "distinct_prompt_ids": 50,
+    "additional_ids_from_fed_back_replies": 4,
+    "unused_input_rows": 50250,
+    "unused_row_ranges_half_open": [
+      [
+        0,
+        13
+      ],
+      [
+        14,
+        15
+      ],
+      [
+        17,
+        34
+      ],
+      [
+        35,
+        42
+      ],
+      [
+        43,
+        74
+      ],
+      [
+        75,
+        247
+      ],
+      [
+        248,
+        253
+      ],
+      [
+        254,
+        273
+      ],
+      [
+        274,
+        275
+      ],
+      [
+        276,
+        281
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        311,
+        323
+      ],
+      [
+        324,
+        326
+      ],
+      [
+        327,
+        337
+      ],
+      [
+        338,
+        346
+      ],
+      [
+        347,
+        403
+      ],
+      [
+        404,
+        496
+      ],
+      [
+        497,
+        510
+      ],
+      [
+        511,
+        556
+      ],
+      [
+        557,
+        627
+      ],
+      [
+        628,
+        673
+      ],
+      [
+        674,
+        767
+      ],
+      [
+        768,
+        823
+      ],
+      [
+        824,
+        1046
+      ],
+      [
+        1047,
+        1159
+      ],
+      [
+        1160,
+        1264
+      ],
+      [
+        1265,
+        1310
+      ],
+      [
+        1311,
+        1618
+      ],
+      [
+        1619,
+        1669
+      ],
+      [
+        1670,
+        1824
+      ],
+      [
+        1825,
+        2378
+      ],
+      [
+        2379,
+        2800
+      ],
+      [
+        2801,
+        3159
+      ],
+      [
+        3160,
+        3199
+      ],
+      [
+        3200,
+        3515
+      ],
+      [
+        3516,
+        4311
+      ],
+      [
+        4312,
+        5382
+      ],
+      [
+        5383,
+        6197
+      ],
+      [
+        6198,
+        6244
+      ],
+      [
+        6245,
+        6654
+      ],
+      [
+        6655,
+        9518
+      ],
+      [
+        9519,
+        10175
+      ],
+      [
+        10176,
+        12001
+      ],
+      [
+        12002,
+        12941
+      ],
+      [
+        12942,
+        15713
+      ],
+      [
+        15714,
+        18011
+      ],
+      [
+        18012,
+        21913
+      ],
+      [
+        21914,
+        22224
+      ],
+      [
+        22225,
+        23068
+      ],
+      [
+        23069,
+        27160
+      ],
+      [
+        27161,
+        42042
+      ],
+      [
+        42043,
+        45039
+      ],
+      [
+        45040,
+        50304
+      ]
+    ],
+    "tie_word_embeddings": false,
+    "claim": "unused_input_rows_are_free_on_recorded_contexts",
+    "free_input_parameters_lower_bound": 25728000
+  },
+  "checkpoint_safetensors_sha256": "ebfa4e2f18696ebd83716a0d39fe2c025f2ff8483f72a83ca59c475692fc9d15",
+  "runtime": {
+    "torch": "2.7.1+cu118",
+    "transformers": "4.46.1",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 2
+  },
+  "intervention": {
+    "rows_changed": 50250,
+    "seed": 42,
+    "scale": 0.125,
+    "shared_input_output_parameter": false
+  },
+  "rows_without_tokenizer_entries": 27,
+  "unused_rows_with_tokenizer_entries": 50223,
+  "recorded_contexts": [
+    {
+      "positions": 19,
+      "logits_compared": 955776,
+      "unequal_logits": 0,
+      "max_abs_logit_delta": 0.0,
+      "max_delta_on_used_output_ids": 0.0
+    },
+    {
+      "positions": 15,
+      "logits_compared": 754560,
+      "unequal_logits": 0,
+      "max_abs_logit_delta": 0.0,
+      "max_delta_on_used_output_ids": 0.0
+    },
+    {
+      "positions": 18,
+      "logits_compared": 905472,
+      "unequal_logits": 0,
+      "max_abs_logit_delta": 0.0,
+      "max_delta_on_used_output_ids": 0.0
+    },
+    {
+      "positions": 17,
+      "logits_compared": 855168,
+      "unequal_logits": 0,
+      "max_abs_logit_delta": 0.0,
+      "max_delta_on_used_output_ids": 0.0
+    }
+  ],
+  "all_recorded_logits": 3470976,
+  "unequal_recorded_logits": 0,
+  "max_recorded_abs_logit_delta": 0.0,
+  "positive_control": {
+    "positions": 1,
+    "logits_compared": 50304,
+    "unequal_logits": 50304,
+    "max_abs_logit_delta": 16.851318359375,
+    "max_delta_on_used_output_ids": 13.907958984375,
+    "input_id": 35,
+    "text": "B"
+  },
+  "checks": {
+    "recorded_logits_follow_tying_prediction": true,
+    "used_output_columns_unchanged_on_recorded_contexts": true,
+    "new_token_context_changes_logits": true
+  },
+  "passed": true
+}
