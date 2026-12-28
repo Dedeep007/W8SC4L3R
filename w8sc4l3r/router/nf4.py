@@ -2,8 +2,10 @@
 
 import json
 import math
+import mmap
 import subprocess
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import torch
@@ -11,6 +13,8 @@ from torch import nn
 from safetensors import safe_open
 
 from .v4 import MIB, WeightPager, ZeroResidual, kv_bytes, mlp_paths, plan_placement
+from .v5 import (Int8Head, MappedEmbedding, check_host_budget, check_mapping_budget,
+                 plan_projections, projection_paths)
 
 
 class ResourceGuard:
@@ -18,13 +22,18 @@ class ResourceGuard:
 
     def __init__(self):
         self.last = self.peak = 0
+        self.min_ram = self.min_vram = float("inf")
 
     def __call__(self):
         import psutil
 
-        if psutil.virtual_memory().available < 3072 * MIB:
+        ram = psutil.virtual_memory().available
+        free = torch.cuda.mem_get_info()[0]
+        self.min_ram = min(self.min_ram, ram)
+        self.min_vram = min(self.min_vram, free)
+        if ram < 3072 * MIB:
             raise MemoryError("System RAM reserve reached")
-        if torch.cuda.mem_get_info()[0] < 320 * MIB:
+        if free < 320 * MIB:
             raise MemoryError("GPU reserve reached")
         if time.monotonic() - self.last > 8:
             temp = int(subprocess.check_output([
@@ -74,8 +83,46 @@ def _inventory(files):
     return sizes, owners
 
 
+@contextmanager
+def _weights(file, sizes, owners, per_tensor):
+    """After safe_open validation, avoid retaining whole-shard COW mappings.
+
+    Windows charges commit for the entire copy-on-write view. Give each
+    retained tensor its own private mapping. torch.frombuffer owns a reference
+    to the mapping, so its lifetime follows the last remaining tensor view.
+    """
+    if not per_tensor:
+        with safe_open(file, framework="pt", device="cpu") as f:
+            yield f.get_tensor
+        return
+    dtypes = {"BF16": torch.bfloat16, "F16": torch.float16, "F32": torch.float32,
+              "U8": torch.uint8, "I8": torch.int8, "I32": torch.int32, "I64": torch.int64}
+    with file.open("rb") as source:
+        length = int.from_bytes(source.read(8), "little")
+        if length > 100_000_000:
+            raise ValueError("Invalid safetensors header length")
+        header = json.loads(source.read(length))
+
+        def get(key):
+            info = header[key]
+            start, end = info["data_offsets"]
+            dtype = dtypes[info["dtype"]]
+            count = math.prod(info["shape"])
+            if (owners[key] != file or start < 0 or end - start != sizes[key]
+                    or count * dtype.itemsize != sizes[key] or not count):
+                raise ValueError(f"Invalid tensor layout for {key}")
+            offset = 8 + length + start
+            padding = offset % mmap.ALLOCATIONGRANULARITY
+            view = mmap.mmap(source.fileno(), padding + sizes[key], access=mmap.ACCESS_COPY,
+                             offset=offset - padding)
+            return torch.frombuffer(view, dtype=dtype, count=count, offset=padding).view(info["shape"])
+
+        yield get
+
+
 def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
-             max_pin_mib=512, device="cuda:0", spread=True, plan_only=False):
+             max_pin_mib=512, device="cuda:0", spread=True, plan_only=False,
+             v5=False, check=None, int8_head=False, stage_pageable=False):
     """Build a dedicated evaluation model without a full-precision intermediate.
 
     The returned model is inference-only. Never move it, train it, save its
@@ -88,11 +135,13 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
 
     device = torch.device(device)
     if device.type != "cuda" or not torch.cuda.is_available():
-        raise ValueError("V4 NF4 loader requires CUDA")
+        raise ValueError("NF4 loader requires CUDA")
     if device.index is None:
         device = torch.device("cuda", torch.cuda.current_device())
     if max_pin_mib < 0 or max_pin_mib > 1024:
         raise ValueError("Pinned memory cap must be between 0 and 1024 MiB")
+    if int8_head and not v5:
+        raise ValueError("Output compression requires V5")
     cap = available_budget(limit_mib, device)
     folder = Path(folder)
     config = AutoConfig.from_pretrained(folder, local_files_only=True, trust_remote_code=False)
@@ -106,31 +155,62 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
         model = AutoModelForCausalLM.from_config(config, trust_remote_code=False)
     names = mlp_paths(model)
     files = _files(folder)
+    if v5:
+        lengths = [file.stat().st_size for file in files]
+        check_mapping_budget(max(lengths))
     sizes, owners = _inventory(files)
     packed = {k.split(".quant_state.")[0] for k in sizes if k.endswith(".quant_state.bitsandbytes__nf4")}
-    blocks = {key: i for i, name in enumerate(names) for key in packed if key.startswith(name + ".")}
-    layer_sizes = [sum(sizes[k] for k, idx in blocks.items() if i == idx) for i in range(len(names))]
-    fixed = sum(sizes.values()) - sum(layer_sizes)
-    workspace = 448 * MIB + kv_bytes(config, max_tokens)
+    workspace = (640 if v5 else 448) * MIB + kv_bytes(config, max_tokens)
     if workspace >= cap:
         raise MemoryError("Context cache and scratch space exceed the requested budget")
-    plan = plan_placement(layer_sizes, fixed, cap - workspace, skip=skip, priority=priority, spread=spread)
+    if v5:
+        import psutil
+
+        if skip or priority is not None or not spread or config.tie_word_embeddings:
+            raise ValueError("V5 requires untied embeddings and an unmodified dense route")
+        if max_tokens > 256 or getattr(config, "pretraining_tp", 1) != 1:
+            raise ValueError("V5 supports up to 256 tokens and unsharded projections")
+        names = projection_paths(config.model_type, names)
+        blocks = {name + ".weight": i for i, name in enumerate(names)}
+        if set(blocks) != packed or "model.embed_tokens.weight" not in sizes:
+            raise ValueError("Expected NF4 attention and MLP weights and a floating embedding")
+        layer_sizes = [sizes[k] for k in blocks]
+        fixed = sum(sizes.values()) - sum(layer_sizes) - sizes["model.embed_tokens.weight"]
+        if int8_head:
+            if "lm_head.weight" not in sizes or model.lm_head.bias is not None:
+                raise ValueError("Expected a separate bias-free output matrix")
+            fixed += Int8Head.storage_bytes(*model.lm_head.weight.shape) - sizes["lm_head.weight"]
+        plan = plan_projections(names, layer_sizes, fixed, cap - workspace)
+        if not plan_only:
+            check_host_budget(plan.transfer_bytes, max_pin_mib * MIB, psutil.virtual_memory().available)
+            check_mapping_budget(plan.transfer_bytes + sizes["model.embed_tokens.weight"]
+                                 + sizes["lm_head.weight"] + max_pin_mib * MIB)
+            check = check or ResourceGuard()
+    else:
+        blocks = {key: i for i, name in enumerate(names) for key in packed if key.startswith(name + ".")}
+        layer_sizes = [sum(sizes[k] for k, idx in blocks.items() if i == idx) for i in range(len(names))]
+        fixed = sum(sizes.values()) - sum(layer_sizes)
+        plan = plan_placement(layer_sizes, fixed, cap - workspace, skip=skip, priority=priority, spread=spread)
     if plan_only:
         return plan
     for i in plan.skipped:
         owner, _, attr = names[i].rpartition(".")
         setattr(model.get_submodule(owner), attr, ZeroResidual())
-    pager = WeightPager(plan, device, max_pin_mib * MIB) if plan.streamed else None
+    pager = WeightPager(plan, device, max_pin_mib * MIB, stage_pageable=stage_pageable) if plan.streamed else None
     # The safetensors CPU views remain mapped for unpinned streamed weights.
     parameters = list(model.named_parameters())
     for file in files:
-        with safe_open(file, framework="pt", device="cpu") as f:
-            for key, original in parameters:
+        with _weights(file, sizes, owners, per_tensor=v5) as get_tensor:
+            for idx, (key, original) in enumerate(parameters):
                 if owners.get(key) != file:
                     continue
+                if check and idx % 32 == 0:
+                    check()
+                    if v5:
+                        check_mapping_budget()
                 path, _, attr = key.rpartition(".")
                 module = model.get_submodule(path)
-                data = f.get_tensor(key)
+                data = get_tensor(key)
                 if key in packed:
                     if not isinstance(module, nn.Linear) or attr != "weight" or data.dtype != torch.uint8:
                         raise ValueError(f"Unsupported packed projection {key}")
@@ -141,7 +221,7 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
                         compute_dtype=torch.bfloat16, quant_type="nf4",
                     )
                     linear.bias = module.bias
-                    stats = {k: f.get_tensor(k) for k in sizes if k.startswith(key + ".")}
+                    stats = {k: get_tensor(k) for k in sizes if k.startswith(key + ".")}
                     linear.weight = bnb.nn.Params4bit.from_prequantized(
                         data, stats, device=device, module=linear
                     )
@@ -152,7 +232,12 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
                 else:
                     if data.shape != original.shape or not data.is_floating_point():
                         raise ValueError(f"Unexpected weight {key}")
-                    setattr(module, attr, nn.Parameter(data.to(device, torch.bfloat16), requires_grad=False))
+                    if v5 and key == "model.embed_tokens.weight":
+                        model.set_input_embeddings(MappedEmbedding(data, device))
+                    elif int8_head and key == "lm_head.weight":
+                        model.set_output_embeddings(Int8Head(data, device))
+                    else:
+                        setattr(module, attr, nn.Parameter(data.to(device, torch.bfloat16), requires_grad=False))
     if config.tie_word_embeddings:
         model.tie_weights()
     missing = [k for k, p in model.named_parameters() if p.is_meta]
@@ -164,24 +249,30 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     model.eval()
     if pager:
         pager.attach(model, names)
+    if v5:
+        model._v5_device = device
     model._v4_paged = pager is not None
     model._v4_max_tokens = max_tokens
 
     def guard(model, args, kwargs):
+        if v5:
+            check_mapping_budget()
+        if check:
+            check()
         ids = kwargs.get("input_ids", args[0] if args else None)
         if ids is None or ids.ndim != 2 or ids.size(0) != 1 or torch.is_grad_enabled():
-            raise ValueError("V4 expects batch-one input_ids under no_grad or inference_mode")
+            raise ValueError("NF4 expects batch-one input_ids under no_grad or inference_mode")
         past = kwargs.get("past_key_values")
         from transformers import StaticCache
         if isinstance(past, StaticCache):
             if past.get_max_cache_shape() > max_tokens or ids.size(1) > past.get_max_cache_shape():
-                raise ValueError("Static cache exceeds V4 context budget")
+                raise ValueError("Static cache exceeds NF4 context budget")
             return
         previous = 0
         if past is not None:
             previous = past.get_seq_length() if hasattr(past, "get_seq_length") else past[0][0].size(-2)
         if ids.size(1) + previous > max_tokens:
-            raise ValueError("Requested sequence exceeds V4 context budget")
+            raise ValueError("Requested sequence exceeds NF4 context budget")
 
     model.register_forward_pre_hook(guard, with_kwargs=True, prepend=True)
     return model, plan, pager

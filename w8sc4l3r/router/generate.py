@@ -27,6 +27,8 @@ def main():
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--route", type=Path, help="Optional calibration report for this checkpoint")
     parser.add_argument("--prefetch", action="store_true")
+    parser.add_argument("--v5", action="store_true", help="Mapped input lookup and dense projection paging")
+    parser.add_argument("--int8-head", action="store_true", help="V5 only, lossy output matrix compression")
     parser.add_argument("--eager", action="store_true")
     parser.add_argument("--raw", action="store_true", help="Do not apply the tokenizer's chat template")
     args = parser.parse_args()
@@ -46,6 +48,12 @@ def main():
             parser.error("route checkpoint mismatch")
         skip = report["calibration"]["skip"]
     options = dict(limit_mib=args.limit_mib, max_tokens=args.context, skip=skip)
+    if args.int8_head and not args.v5:
+        parser.error("--int8-head requires --v5")
+    if args.v5:
+        if args.route or args.context > 256:
+            parser.error("V5 uses the dense route and a maximum context of 256")
+        options.update(v5=True, int8_head=args.int8_head, check=check)
     if args.plan_only:
         print(json.dumps(asdict(load_nf4(args.checkpoint, plan_only=True, **options)), indent=2))
         return
@@ -64,9 +72,10 @@ def main():
     check()
     if pager:
         pager.prefetch = args.prefetch
-    graph = not args.eager and not pager and model.config.model_type in ("llama", "qwen2", "mistral")
+    graph = not args.v5 and not args.eager and not pager and model.config.model_type in ("llama", "qwen2", "mistral")
     decoder = GreedyDecoder(model, max_tokens=args.context, graph=graph)
-    print(f"{len(plan.resident)} resident, {len(plan.streamed)} streamed, {len(skip)} skipped MLPs. "
+    unit = "projections" if args.v5 else "MLPs"
+    print(f"{len(plan.resident)} resident, {len(plan.streamed)} streamed, {len(skip)} skipped {unit}. "
           f"Graph replay {graph}. Allocator cap {cap / MIB:.0f} MiB.")
     for ids in prompts:
         check()

@@ -190,7 +190,7 @@ class WeightPager:
     run concurrently with the current computation. Operates on one CUDA stream.
     """
 
-    def __init__(self, plan, device, max_pin_bytes):
+    def __init__(self, plan, device, max_pin_bytes, *, stage_pageable=False):
         self.order = plan.streamed
         self.device = device
         self.compute = torch.cuda.current_stream(device)
@@ -202,6 +202,13 @@ class WeightPager:
         self.done = [torch.cuda.Event() for _ in range(2)]
         self.pinned_bytes = 0
         self.max_pin_bytes = max_pin_bytes
+        self.staging = []
+        if stage_pageable:
+            if 2 * plan.slot_bytes > max_pin_bytes:
+                raise MemoryError("Two host staging buffers exceed the pinned memory cap")
+            self.staging = [torch.empty(plan.slot_bytes, dtype=torch.uint8, pin_memory=True)
+                            for _ in range(2)]
+            self.pinned_bytes = 2 * plan.slot_bytes
         self.transfers = self.bytes = 0
         self.busy = False
         self.prefetch = False
@@ -220,9 +227,23 @@ class WeightPager:
         return target
 
     def _copy(self, idx):
+        sources = self.sources[idx]
+        if self.staging and not all(source.is_pinned() for source, _ in sources):
+            # A CPU write must wait for the previous DMA read of this host
+            # slot. The distinct device slot is protected by done below.
+            self.ready[idx % 2].synchronize()
+            host = self.staging[idx % 2]
+            staged = []
+            offset = 0
+            for source, target in sources:
+                view = host.narrow(0, offset, source.numel()).view_as(source)
+                view.copy_(source)
+                staged.append((view, target))
+                offset += source.numel()
+            sources = staged
         with torch.cuda.stream(self.copy):
             self.copy.wait_event(self.done[idx % 2])
-            for source, target in self.sources[idx]:
+            for source, target in sources:
                 target.copy_(source, non_blocking=True)
                 self.bytes += source.numel()
             self.ready[idx % 2].record(self.copy)

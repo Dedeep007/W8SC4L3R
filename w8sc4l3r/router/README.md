@@ -1,5 +1,7 @@
 # Weight Scaling Router (`w8sc4l3r.router`)
 
+For models larger than VRAM, see [V5 projection paging](V5.md). It keeps the input embedding table in host memory and can page individual attention and MLP projections.
+
 For 4-bit inference, see [V4 on a 6 GB GPU](V4.md). It includes automatic memory placement, calibrated whole-MLP routing and cached CUDA graph generation, with a measured Mistral 7B comparison. The floating-point router below uses a different weight layout.
 
 This router attaches to a frozen language model and selects MLP blocks and sublayers at runtime. The SmolLM2-135M version has 79,000 parameters with attention gates and 75,100 without them.

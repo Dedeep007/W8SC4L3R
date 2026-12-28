@@ -1,0 +1,21 @@
+{
+  "targets": 1008,
+  "top1_matches": 984,
+  "top1_fraction": 0.9761904761904762,
+  "ppl_ratio": 1.0001185805367894,
+  "packed_transfer_reduction": 0.17460317460317465,
+  "demand": {
+    "decode_speedup": 1.1927257650257819,
+    "prefill_speedup": 1.1859857371655114,
+    "combined_speedup": 1.185841071022341,
+    "greedy_sequences_equal": 6,
+    "sequences": 6
+  },
+  "prefetch": {
+    "decode_speedup": 1.1696159819192278,
+    "prefill_speedup": 1.1636119691519016,
+    "combined_speedup": 1.1683987448263575,
+    "greedy_sequences_equal": 6,
+    "sequences": 6
+  }
+}

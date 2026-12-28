@@ -1,0 +1,64 @@
+{
+  "kind": "planning only, no inference",
+  "context": 128,
+  "limit_mib": 4480,
+  "pin_mib": 512,
+  "estimates": [
+    {
+      "model": "unsloth/Qwen2.5-14B-Instruct-bnb-4bit",
+      "revision": "63af63299c76dc5f79e0b0801e11304f95760ec2",
+      "checkpoint_bytes": 9932068504,
+      "int8_head": false,
+      "weight_budget_bytes": 4001366016,
+      "planned_weight_bytes": 3986642584,
+      "slot_bytes": 35389440,
+      "resident": 210,
+      "streamed": 126,
+      "streamed_attention": 0,
+      "packed_projection_bytes_per_forward": 4459069440,
+      "required_available_host_bytes": 8217165824
+    },
+    {
+      "model": "unsloth/Qwen2.5-14B-Instruct-bnb-4bit",
+      "revision": "63af63299c76dc5f79e0b0801e11304f95760ec2",
+      "checkpoint_bytes": 9932068504,
+      "int8_head": true,
+      "weight_budget_bytes": 4001366016,
+      "planned_weight_bytes": 3987250840,
+      "slot_bytes": 35389440,
+      "resident": 232,
+      "streamed": 104,
+      "streamed_attention": 0,
+      "packed_projection_bytes_per_forward": 3680501760,
+      "required_available_host_bytes": 7438598144
+    },
+    {
+      "model": "unsloth/Qwen2.5-32B-Instruct-bnb-4bit",
+      "revision": "aa79e3472818bdec779075d80928602591d9f2a0",
+      "checkpoint_bytes": 19215091205,
+      "int8_head": false,
+      "weight_budget_bytes": 3992977408,
+      "planned_weight_bytes": 3987146245,
+      "slot_bytes": 70778880,
+      "resident": 239,
+      "streamed": 209,
+      "streamed_attention": 17,
+      "packed_projection_bytes_per_forward": 13812367360,
+      "required_available_host_bytes": 17570463744
+    },
+    {
+      "model": "unsloth/Qwen2.5-32B-Instruct-bnb-4bit",
+      "revision": "aa79e3472818bdec779075d80928602591d9f2a0",
+      "checkpoint_bytes": 19215091205,
+      "int8_head": true,
+      "weight_budget_bytes": 3992977408,
+      "planned_weight_bytes": 3927461381,
+      "slot_bytes": 70778880,
+      "resident": 263,
+      "streamed": 185,
+      "streamed_attention": 0,
+      "packed_projection_bytes_per_forward": 13094092800,
+      "required_available_host_bytes": 16852189184
+    }
+  ]
+}

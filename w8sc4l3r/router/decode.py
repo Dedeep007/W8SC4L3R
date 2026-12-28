@@ -12,9 +12,9 @@ class GreedyDecoder:
 
         if model.training or not 1 <= max_tokens <= getattr(model, "_v4_max_tokens", model.config.max_position_embeddings):
             raise ValueError("Expected an eval model and a valid context limit")
-        if graph and getattr(model, "_v4_paged", False):
+        if graph and (getattr(model, "_v4_paged", False) or hasattr(model, "_v5_device")):
             raise ValueError("CUDA graphs require a resident placement")
-        device = model.get_input_embeddings().weight.device
+        device = getattr(model, "_v5_device", model.get_input_embeddings().weight.device)
         if device.type != "cuda":
             raise ValueError("CUDA required")
         self.model = model
@@ -23,7 +23,8 @@ class GreedyDecoder:
         self.limit = max_tokens
         self.length = None
         self.cache = StaticCache(config=model.config, batch_size=1, max_cache_len=max_tokens,
-                                 device=device, dtype=model.get_input_embeddings().weight.dtype)
+                                 device=device, dtype=torch.bfloat16 if hasattr(model, "_v5_device")
+                                 else model.get_input_embeddings().weight.dtype)
         self.token = torch.zeros((1, 1), device=device, dtype=torch.long)
         self.pos = torch.zeros(1, device=device, dtype=torch.long)
         self.graph = None
@@ -40,8 +41,9 @@ class GreedyDecoder:
                     self.output = self._forward(self.token, self.pos)
 
     def _forward(self, ids, positions):
+        kwargs = {"num_logits_to_keep": 1} if hasattr(self.model, "_v5_device") else {}
         return self.model(input_ids=ids, use_cache=True, past_key_values=self.cache,
-                          cache_position=positions).logits[:, -1:, :]
+                          cache_position=positions, **kwargs).logits[:, -1:, :]
 
     def _check(self, ids):
         if (ids.device != self.device or ids.dtype != torch.long or ids.ndim != 2 or ids.size(0) != 1
