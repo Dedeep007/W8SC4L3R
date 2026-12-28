@@ -62,3 +62,7 @@ python -m w8sc4l3r capture checkpoints/pythia-70m examples/prompts.json --text-o
 - **New contexts.** A previously unused token can make a changed row observable. The positive control tests this directly. The bound applies to the supplied contexts and leaves the values of the visited rows unresolved.
 
 Each example contains the pinned configuration, frozen trace, predeclared prediction and measured replay. Per-context scores, the checkpoint hash, software versions and the effect of introducing a new token are in the replay JSON. [Pythia-70M run](examples/pythia-70m/replay.json) · [SmolLM2-135M run](examples/SmolLM2-135M/replay.json)
+
+## Weight Scaling Router
+
+See the [router guide](w8sc4l3r/router/README.md) for training, fine-tuning, sparse inference and measured CUDA benchmarks on SmolLM2-135M. Install the optional dependencies with `python -m pip install -r requirements-router.txt`. Weights and resumable checkpoints remain local under `lfs/`, `lfs_v2/` and `lfs_v3/`.

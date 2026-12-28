@@ -1,0 +1,469 @@
+{
+  "checkpoint": "checkpoints/SmolLM2-135M",
+  "dataset": {
+    "dataset": "Salesforce/wikitext",
+    "config": "wikitext-2-raw-v1",
+    "seq_len": 128,
+    "train_tokens": 2000,
+    "val_tokens": 2000,
+    "test_tokens": 120000,
+    "train_blocks": 15,
+    "val_blocks": 15,
+    "test_blocks": 937
+  },
+  "test_block_range": [
+    0,
+    100
+  ],
+  "latency_prompt_indices": [
+    0,
+    312,
+    624,
+    936
+  ],
+  "torch": "2.7.1+cu118",
+  "transformers": "4.46.1",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "runs": {
+    "previous_prefix": {
+      "router_dir": "lfs_v2/no_attn_skip",
+      "weights_sha256": "2c39a688c50508ba98c35c5bd0e6d35acc438d805a862dd56748b838de3a3d4d",
+      "quality": {
+        "mode": "sparse_eval",
+        "use_cache": true,
+        "scope": "prefix",
+        "threshold": 0.5,
+        "prefix_length": null,
+        "batches": 100,
+        "tokens_evaluated": 12700,
+        "base_nll": 3.8096266811100516,
+        "base_ppl": 45.13358650044945,
+        "routed_nll": 7.219736529973548,
+        "routed_ppl": 1366.1290792235236,
+        "ppl_delta": 1320.9954927230742,
+        "ppl_ratio": 30.26856904469401,
+        "mean_kl_vs_base": 3.465530328224963,
+        "top1_agreement": 0.15598425196850393,
+        "top5_agreement": 0.38031496062992126,
+        "logical_flops_fraction": 0.5914795918367346,
+        "logical_flops_saved_fraction": 0.4085204081632654,
+        "logical_mlp_fraction": 0.44395833333333334,
+        "logical_attn_fraction": 1.0,
+        "executed_flops_fraction": 0.5914795918367346,
+        "executed_flops_saved_fraction": 0.4085204081632654,
+        "executed_mlp_fraction": 0.44395833333333334,
+        "executed_attn_fraction": 1.0,
+        "active_flops_fraction": 0.5914795918367346,
+        "flops_saved_fraction": 0.4085204081632654,
+        "active_mlp_fraction": 0.44395833333333334,
+        "active_attn_fraction": 1.0,
+        "avg_mlp_sublayers_skipped": 11.01,
+        "avg_attn_sublayers_skipped": 0.0,
+        "avg_mlp_blocks_skipped_ratio": 0.5560416666666667
+      }
+    },
+    "previous_token": {
+      "router_dir": "lfs_v2/no_attn_skip",
+      "weights_sha256": "2c39a688c50508ba98c35c5bd0e6d35acc438d805a862dd56748b838de3a3d4d",
+      "quality": {
+        "mode": "sparse_eval",
+        "use_cache": true,
+        "scope": "token",
+        "threshold": 0.5,
+        "prefix_length": null,
+        "batches": 100,
+        "tokens_evaluated": 12700,
+        "base_nll": 3.8096266811100516,
+        "base_ppl": 45.13358650044945,
+        "routed_nll": 3.845407431294599,
+        "routed_ppl": 46.77773918371503,
+        "ppl_delta": 1.644152683265581,
+        "ppl_ratio": 1.0364285848023447,
+        "mean_kl_vs_base": 0.39085322342519685,
+        "top1_agreement": 0.6468503937007875,
+        "top5_agreement": 0.9209448818897638,
+        "logical_flops_fraction": 0.8226240433673466,
+        "logical_flops_saved_fraction": 0.17737595663265338,
+        "logical_mlp_fraction": 0.7585716145833336,
+        "logical_attn_fraction": 1.0,
+        "executed_flops_fraction": 1.0,
+        "executed_flops_saved_fraction": 0.0,
+        "executed_mlp_fraction": 1.0,
+        "executed_attn_fraction": 1.0,
+        "active_flops_fraction": 1.0,
+        "flops_saved_fraction": 0.0,
+        "active_mlp_fraction": 1.0,
+        "active_attn_fraction": 1.0,
+        "avg_mlp_sublayers_skipped": 0.0,
+        "avg_attn_sublayers_skipped": 0.0,
+        "avg_mlp_blocks_skipped_ratio": 0.0
+      }
+    },
+    "calibrated_prefix": {
+      "router_dir": "lfs_v3/calibrated",
+      "weights_sha256": "5fcdea3c951eb3c39a4ac006a98ce1bb771b485548f7a05ec6e69d30c273fa65",
+      "quality": {
+        "mode": "sparse_eval",
+        "use_cache": true,
+        "scope": "prefix",
+        "threshold": 0.5,
+        "prefix_length": null,
+        "batches": 100,
+        "tokens_evaluated": 12700,
+        "base_nll": 3.8096266811100516,
+        "base_ppl": 45.13358650044945,
+        "routed_nll": 3.9649143056794416,
+        "routed_ppl": 52.715751755552866,
+        "ppl_delta": 7.582165255103419,
+        "ppl_ratio": 1.167993856526955,
+        "mean_kl_vs_base": 0.1740650324183186,
+        "top1_agreement": 0.7581889763779528,
+        "top5_agreement": 0.971259842519685,
+        "logical_flops_fraction": 0.9510204081632639,
+        "logical_flops_saved_fraction": 0.04897959183673606,
+        "logical_mlp_fraction": 0.9333333333333335,
+        "logical_attn_fraction": 1.0,
+        "executed_flops_fraction": 0.9510204081632639,
+        "executed_flops_saved_fraction": 0.04897959183673606,
+        "executed_mlp_fraction": 0.9333333333333335,
+        "executed_attn_fraction": 1.0,
+        "active_flops_fraction": 0.9510204081632639,
+        "flops_saved_fraction": 0.04897959183673606,
+        "active_mlp_fraction": 0.9333333333333335,
+        "active_attn_fraction": 1.0,
+        "avg_mlp_sublayers_skipped": 2.0,
+        "avg_attn_sublayers_skipped": 0.0,
+        "avg_mlp_blocks_skipped_ratio": 0.06666666666666667
+      },
+      "latency": {
+        "device": "cuda:0",
+        "gpu": {
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "memory_allocated_mb": 268.35791015625
+        },
+        "amp": true,
+        "amp_dtype": "torch.bfloat16",
+        "router_dtype": "torch.bfloat16",
+        "stats_collection_in_timed_loop": false,
+        "prompt_source": "wikitext-2-raw-v1:test",
+        "num_prompts": 4,
+        "batch_size": 1,
+        "seq_len": 128,
+        "decode_steps": 8,
+        "scope": "prefix",
+        "warmup_iters": 4,
+        "measure_iters": 12,
+        "prefill_only": {
+          "use_cache": false,
+          "scope": "prefix",
+          "base": {
+            "median_ms": 89.85680000000684,
+            "mean_ms": 91.08042500000124,
+            "p95_ms": 105.24109999997222,
+            "min_ms": 81.67009999999664,
+            "samples": 12
+          },
+          "dense_hard": {
+            "median_ms": 156.29199999999344,
+            "mean_ms": 156.39555833332963,
+            "p95_ms": 192.44119999999043,
+            "min_ms": 133.4884000000045,
+            "samples": 12
+          },
+          "sparse_eval": {
+            "median_ms": 158.84555000000944,
+            "mean_ms": 165.75926666666874,
+            "p95_ms": 208.2911999999908,
+            "min_ms": 137.86670000001777,
+            "samples": 12
+          },
+          "sparse_speedup_vs_base": 0.5656866056367428,
+          "base_tok_per_s": 1424.4887420873017,
+          "sparse_tok_per_s": 805.8142012791192,
+          "avg_routing_stats": {
+            "logical_flops_fraction": 0.9510204081632653,
+            "logical_flops_saved_fraction": 0.048979591836734726,
+            "logical_mlp_fraction": 0.9333333333333333,
+            "logical_attn_fraction": 1.0,
+            "executed_flops_fraction": 0.9510204081632653,
+            "executed_flops_saved_fraction": 0.048979591836734726,
+            "executed_mlp_fraction": 0.9333333333333333,
+            "executed_attn_fraction": 1.0,
+            "active_flops_fraction": 0.9510204081632653,
+            "flops_saved_fraction": 0.048979591836734726,
+            "active_mlp_fraction": 0.9333333333333333,
+            "active_attn_fraction": 1.0,
+            "mlp_sublayers_skipped": 2,
+            "attn_sublayers_skipped": 0,
+            "mlp_blocks_skipped": 16,
+            "mlp_blocks_total": 240
+          }
+        },
+        "incremental_decode_only": {
+          "use_cache": true,
+          "prefill_included_in_timing": false,
+          "attn_skip_enabled": false,
+          "scope": "prefix",
+          "base": {
+            "median_ms": 798.0513499999944,
+            "mean_ms": 786.5957000000066,
+            "p95_ms": 962.0024000000171,
+            "min_ms": 640.0433999999962,
+            "samples": 8
+          },
+          "sparse_eval": {
+            "median_ms": 703.9855000000159,
+            "mean_ms": 708.0333750000066,
+            "p95_ms": 736.824399999989,
+            "min_ms": 670.9673000000009,
+            "samples": 8
+          },
+          "sparse_speedup_vs_base": 1.1336190163007283,
+          "base_ms_per_token": 99.7564187499993,
+          "sparse_ms_per_token": 87.99818750000199,
+          "base_tok_per_s": 10.02441760169951,
+          "sparse_tok_per_s": 11.363870420626304,
+          "avg_decode_trajectory_routing_stats": {
+            "steps_sampled": 32,
+            "logical_flops_fraction": 0.9500081366965012,
+            "logical_flops_saved_fraction": 0.04999186330349881,
+            "logical_mlp_fraction": 0.9333333333333333,
+            "logical_attn_fraction": 1.0,
+            "executed_flops_fraction": 0.9500081366965012,
+            "executed_flops_saved_fraction": 0.04999186330349881,
+            "executed_mlp_fraction": 0.9333333333333333,
+            "executed_attn_fraction": 1.0,
+            "active_flops_fraction": 0.9500081366965012,
+            "flops_saved_fraction": 0.04999186330349881,
+            "active_mlp_fraction": 0.9333333333333333,
+            "active_attn_fraction": 1.0,
+            "mlp_sublayers_skipped": 2,
+            "attn_sublayers_skipped": 0,
+            "mlp_blocks_skipped": 16,
+            "mlp_blocks_total": 240
+          }
+        },
+        "combined_prefill_plus_decode": {
+          "use_cache": true,
+          "prefill_included_in_timing": true,
+          "base": {
+            "median_ms": 875.0089000000116,
+            "mean_ms": 879.9356375000045,
+            "p95_ms": 1016.8236000000093,
+            "min_ms": 784.8712999999918,
+            "samples": 8
+          },
+          "sparse_eval": {
+            "median_ms": 1001.6348500000021,
+            "mean_ms": 999.2329125000019,
+            "p95_ms": 1103.7437999999895,
+            "min_ms": 849.2128000000037,
+            "samples": 8
+          },
+          "sparse_speedup_vs_base": 0.8735807265492108
+        },
+        "router_overhead": {
+          "all_layers_prefill": {
+            "median_ms": 33.62459999999601,
+            "mean_ms": 39.94849000000045,
+            "p95_ms": 62.66660000000002,
+            "min_ms": 26.64310000000114,
+            "samples": 20
+          },
+          "all_layers_single_decode_step": {
+            "median_ms": 33.247650000006956,
+            "mean_ms": 36.22531999999694,
+            "p95_ms": 48.682200000001785,
+            "min_ms": 28.420599999975593,
+            "samples": 20
+          },
+          "prefill_pct_of_base": 37.420206372799214,
+          "decode_step_pct_of_base": 33.32883278752144
+        }
+      }
+    },
+    "token": {
+      "router_dir": "lfs_v3/token",
+      "weights_sha256": "d2932c0137c9bfe01fe907ccd1b868f73e3a9b0b605d3343b8487b448ca0e3a2",
+      "quality": {
+        "mode": "sparse_eval",
+        "use_cache": true,
+        "scope": "token",
+        "threshold": 0.5,
+        "prefix_length": null,
+        "batches": 100,
+        "tokens_evaluated": 12700,
+        "base_nll": 3.8096266811100516,
+        "base_ppl": 45.13358650044945,
+        "routed_nll": 3.668896412286233,
+        "routed_ppl": 39.20861183302742,
+        "ppl_delta": -5.924974667422028,
+        "ppl_ratio": 0.8687236019374834,
+        "mean_kl_vs_base": 0.12806788677305686,
+        "top1_agreement": 0.7986614173228347,
+        "top5_agreement": 0.9806299212598425,
+        "logical_flops_fraction": 0.9399318399234698,
+        "logical_flops_saved_fraction": 0.06006816007653015,
+        "logical_mlp_fraction": 0.9182405598958334,
+        "logical_attn_fraction": 1.0,
+        "executed_flops_fraction": 1.0,
+        "executed_flops_saved_fraction": 0.0,
+        "executed_mlp_fraction": 1.0,
+        "executed_attn_fraction": 1.0,
+        "active_flops_fraction": 1.0,
+        "flops_saved_fraction": 0.0,
+        "active_mlp_fraction": 1.0,
+        "active_attn_fraction": 1.0,
+        "avg_mlp_sublayers_skipped": 0.0,
+        "avg_attn_sublayers_skipped": 0.0,
+        "avg_mlp_blocks_skipped_ratio": 0.0
+      },
+      "latency": {
+        "device": "cuda:0",
+        "gpu": {
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "memory_allocated_mb": 268.41259765625
+        },
+        "amp": true,
+        "amp_dtype": "torch.bfloat16",
+        "router_dtype": "torch.bfloat16",
+        "stats_collection_in_timed_loop": false,
+        "prompt_source": "wikitext-2-raw-v1:test",
+        "num_prompts": 4,
+        "batch_size": 1,
+        "seq_len": 128,
+        "decode_steps": 8,
+        "scope": "token",
+        "warmup_iters": 4,
+        "measure_iters": 12,
+        "prefill_only": {
+          "use_cache": false,
+          "scope": "token",
+          "base": {
+            "median_ms": 80.28375000000665,
+            "mean_ms": 92.04346666666414,
+            "p95_ms": 127.94379999999705,
+            "min_ms": 63.629199999979846,
+            "samples": 12
+          },
+          "dense_hard": {
+            "median_ms": 160.9572499999956,
+            "mean_ms": 161.91895000000045,
+            "p95_ms": 193.6696000000211,
+            "min_ms": 138.64630000000489,
+            "samples": 12
+          },
+          "sparse_eval": {
+            "median_ms": 150.36259999999402,
+            "mean_ms": 158.0285249999965,
+            "p95_ms": 206.32859999997777,
+            "min_ms": 126.3610999999969,
+            "samples": 12
+          },
+          "sparse_speedup_vs_base": 0.5339343028120679,
+          "base_tok_per_s": 1594.3450573744924,
+          "sparse_tok_per_s": 851.2755166511159,
+          "avg_routing_stats": {
+            "logical_flops_fraction": 0.9376275510204082,
+            "logical_flops_saved_fraction": 0.06237244897959185,
+            "logical_mlp_fraction": 0.9151041666666666,
+            "logical_attn_fraction": 1.0,
+            "executed_flops_fraction": 1.0,
+            "executed_flops_saved_fraction": 0.0,
+            "executed_mlp_fraction": 1.0,
+            "executed_attn_fraction": 1.0,
+            "active_flops_fraction": 1.0,
+            "flops_saved_fraction": 0.0,
+            "active_mlp_fraction": 1.0,
+            "active_attn_fraction": 1.0,
+            "mlp_sublayers_skipped": 0,
+            "attn_sublayers_skipped": 0,
+            "mlp_blocks_skipped": 0,
+            "mlp_blocks_total": 240
+          }
+        },
+        "incremental_decode_only": {
+          "use_cache": true,
+          "prefill_included_in_timing": false,
+          "attn_skip_enabled": false,
+          "scope": "token",
+          "base": {
+            "median_ms": 753.7664500000005,
+            "mean_ms": 728.5170374999979,
+            "p95_ms": 800.3320999999914,
+            "min_ms": 634.4885000000033,
+            "samples": 8
+          },
+          "sparse_eval": {
+            "median_ms": 1251.1887999999942,
+            "mean_ms": 1251.1727499999986,
+            "p95_ms": 1336.3529000000085,
+            "min_ms": 1178.2881000000032,
+            "samples": 8
+          },
+          "sparse_speedup_vs_base": 0.6024402152576845,
+          "base_ms_per_token": 94.22080625000007,
+          "sparse_ms_per_token": 156.39859999999928,
+          "base_tok_per_s": 10.61336704492485,
+          "sparse_tok_per_s": 6.3939191271533415,
+          "avg_decode_trajectory_routing_stats": {
+            "steps_sampled": 32,
+            "logical_flops_fraction": 0.921106590724166,
+            "logical_flops_saved_fraction": 0.07889340927583399,
+            "logical_mlp_fraction": 0.8947916666666667,
+            "logical_attn_fraction": 1.0,
+            "executed_flops_fraction": 0.921106590724166,
+            "executed_flops_saved_fraction": 0.07889340927583399,
+            "executed_mlp_fraction": 0.8947916666666667,
+            "executed_attn_fraction": 1.0,
+            "active_flops_fraction": 0.921106590724166,
+            "flops_saved_fraction": 0.07889340927583399,
+            "active_mlp_fraction": 0.8947916666666667,
+            "active_attn_fraction": 1.0,
+            "mlp_sublayers_skipped": 1.53125,
+            "attn_sublayers_skipped": 0,
+            "mlp_blocks_skipped": 25.25,
+            "mlp_blocks_total": 240
+          }
+        },
+        "combined_prefill_plus_decode": {
+          "use_cache": true,
+          "prefill_included_in_timing": true,
+          "base": {
+            "median_ms": 773.646350000007,
+            "mean_ms": 792.7928499999979,
+            "p95_ms": 967.3803000000021,
+            "min_ms": 726.1543999999844,
+            "samples": 8
+          },
+          "sparse_eval": {
+            "median_ms": 857.2488499999906,
+            "mean_ms": 925.2381875000069,
+            "p95_ms": 1237.2011000000498,
+            "min_ms": 771.1696000000074,
+            "samples": 8
+          },
+          "sparse_speedup_vs_base": 0.9024758096788529
+        },
+        "router_overhead": {
+          "all_layers_prefill": {
+            "median_ms": 18.27090000000453,
+            "mean_ms": 20.137159999998744,
+            "p95_ms": 32.93019999995295,
+            "min_ms": 8.00659999998743,
+            "samples": 20
+          },
+          "all_layers_single_decode_step": {
+            "median_ms": 11.306499999989228,
+            "mean_ms": 12.12223500000107,
+            "p95_ms": 22.352799999964645,
+            "min_ms": 7.8268999999977495,
+            "samples": 20
+          },
+          "prefill_pct_of_base": 22.75790555374284,
+          "decode_step_pct_of_base": 12.000003449332848
+        }
+      }
+    }
+  }
+}

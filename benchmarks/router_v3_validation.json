@@ -1,0 +1,132 @@
+{
+  "prefix": {
+    "selected_step": 160,
+    "target_compute": 0.82,
+    "validation": [
+      {
+        "step": 40,
+        "event": "new_best",
+        "val_loss": 8.06570749282837,
+        "val_ppl": 3663.6127666686284,
+        "val_kd": 5.9544618129730225,
+        "val_active_flops": 0.885548469387755
+      },
+      {
+        "step": 80,
+        "event": "new_best",
+        "val_loss": 5.416740417480469,
+        "val_ppl": 635.9664965424422,
+        "val_kd": 3.795259249210358,
+        "val_active_flops": 0.8324936224489796
+      },
+      {
+        "step": 120,
+        "event": "new_best",
+        "val_loss": 2.8150727450847626,
+        "val_ppl": 102.24646460239009,
+        "val_kd": 1.5609048575162887,
+        "val_active_flops": 0.9073118622448979
+      },
+      {
+        "step": 160,
+        "event": "new_best",
+        "val_loss": 2.4141151905059814,
+        "val_ppl": 76.06109107733478,
+        "val_kd": 1.098648650944233,
+        "val_active_flops": 0.9583769132653058
+      },
+      {
+        "step": 200,
+        "event": "val_loss_spike",
+        "val_loss": 3.1624407291412355,
+        "val_ppl": 132.72531965095118,
+        "val_kd": 1.8861300885677337,
+        "val_active_flops": 0.880277423469388
+      },
+      {
+        "step": 240,
+        "event": "val_loss_spike",
+        "val_loss": 3.3197885155677795,
+        "val_ppl": 148.9849248668749,
+        "val_kd": 2.0381601482629774,
+        "val_active_flops": 0.8592410714285712
+      }
+    ]
+  },
+  "calibrated": {
+    "selected_step": 160,
+    "target_compute": 0.95,
+    "validation": [
+      {
+        "step": 40,
+        "event": "new_best",
+        "val_loss": 1.2360871315002442,
+        "val_ppl": 45.86674083744682,
+        "val_kd": 0.27464161813259125,
+        "val_active_flops": 0.9510204081632658
+      },
+      {
+        "step": 80,
+        "event": "new_best",
+        "val_loss": 1.2294498443603517,
+        "val_ppl": 45.55748721265373,
+        "val_kd": 0.2696956623345613,
+        "val_active_flops": 0.9510204081632658
+      },
+      {
+        "step": 120,
+        "event": "plateau",
+        "val_loss": 1.2286499172449112,
+        "val_ppl": 45.54633437400451,
+        "val_kd": 0.26895697191357615,
+        "val_active_flops": 0.9510204081632658
+      },
+      {
+        "step": 160,
+        "event": "new_best",
+        "val_loss": 1.2280679911375045,
+        "val_ppl": 45.47132377521781,
+        "val_kd": 0.26878710053861143,
+        "val_active_flops": 0.9510204081632658
+      }
+    ]
+  },
+  "token": {
+    "selected_step": 40,
+    "target_compute": 0.88,
+    "validation": [
+      {
+        "step": 40,
+        "event": "new_best",
+        "val_loss": 1.1250926837325097,
+        "val_ppl": 34.35591760695879,
+        "val_kd": 0.1935927350074053,
+        "val_active_flops": 0.9389806630660076
+      },
+      {
+        "step": 80,
+        "event": "plateau",
+        "val_loss": 1.1280570328235626,
+        "val_ppl": 34.52819902152209,
+        "val_kd": 0.2144465010613203,
+        "val_active_flops": 0.9235481604751273
+      },
+      {
+        "step": 120,
+        "event": "plateau",
+        "val_loss": 1.179100090265274,
+        "val_ppl": 35.74967206074972,
+        "val_kd": 0.2702223852276802,
+        "val_active_flops": 0.9079625966597575
+      },
+      {
+        "step": 160,
+        "event": "plateau",
+        "val_loss": 1.2144885867834092,
+        "val_ppl": 36.634653769195914,
+        "val_kd": 0.30469708442687987,
+        "val_active_flops": 0.8987177883848849
+      }
+    ]
+  }
+}

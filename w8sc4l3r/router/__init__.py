@@ -1,0 +1,43 @@
+"""Lightweight pluggable Weight Scaling Router for causal language models."""
+
+from .adapter import LayerStats, RoutedCausalLM, RoutingStats, SUPPORTED_MODEL_TYPES, attach_router
+from .evaluate import benchmark_latency, check_input_sensitivity, evaluate_router, pareto_sweep
+from .generic import (
+    CompatibilityReport,
+    GenericBlockSpec,
+    GenericLayerStats,
+    GenericRoutedModel,
+    GenericRoutingStats,
+    MlpBlockSpec,
+    inspect_model_compatibility,
+)
+from .losses import RouterLossConfig, budget_weight_scale, compute_router_loss
+from .model import LayerDecision, RouterConfig, WeightScaleRouter
+from .trainer import TrainConfig, train_router
+
+__all__ = [
+    "CompatibilityReport",
+    "GenericBlockSpec",
+    "GenericLayerStats",
+    "GenericRoutedModel",
+    "GenericRoutingStats",
+    "LayerDecision",
+    "LayerStats",
+    "MlpBlockSpec",
+    "RoutedCausalLM",
+    "RouterConfig",
+    "RouterLossConfig",
+    "RoutingStats",
+    "SUPPORTED_MODEL_TYPES",
+    "TrainConfig",
+    "WeightScaleRouter",
+    "attach_router",
+    "benchmark_latency",
+    "budget_weight_scale",
+    "check_input_sensitivity",
+    "compute_router_loss",
+    "evaluate_router",
+    "inspect_model_compatibility",
+    "pareto_sweep",
+    "train_router",
+]

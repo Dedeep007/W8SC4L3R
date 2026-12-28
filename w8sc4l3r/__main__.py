@@ -63,11 +63,16 @@ def main(argv=None):
     replay.add_argument("checkpoint", type=Path)
     replay.add_argument("trace", type=Path)
     replay.add_argument("--out", type=Path, help="save per-context measurements and controls")
+    from . import router_cli
+    router_cli.add_commands(commands)
     args = parser.parse_args(argv)
     try:
         if args.command == "audit":
             result = audit(read_json(args.config), read_json(args.trace))
             describe(result)
+        elif args.command in ("router-train", "router-eval"):
+            os.environ.setdefault("USE_TF", "0")
+            result = router_cli.run(args, parser)
         else:
             os.environ.setdefault("USE_TF", "0")
             from . import experiment

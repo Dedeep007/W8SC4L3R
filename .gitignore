@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 checkpoints/
+lfs/
+lfs_v2/
+lfs_v3/
