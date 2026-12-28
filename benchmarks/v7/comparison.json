@@ -1,0 +1,144 @@
+{
+  "eager": {
+    "parity": true,
+    "checked_positions": 51,
+    "decode_speedup": 0.9463144768039536,
+    "combined_speedup": 0.8990101223787607,
+    "transfer_reduction": 0.2505787037037037,
+    "accepted": 22,
+    "proposed": 41,
+    "blocks": [
+      {
+        "block": 16,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 0.9402804861794043
+      },
+      {
+        "block": 20,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 0.9198692257662838
+      },
+      {
+        "block": 24,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 0.9689959319833182
+      }
+    ]
+  },
+  "graphs": {
+    "parity": true,
+    "checked_positions": 51,
+    "decode_speedup": 1.4908248235991217,
+    "combined_speedup": 1.4109805126043933,
+    "transfer_reduction": 0.2505787037037037,
+    "accepted": 22,
+    "proposed": 41,
+    "blocks": [
+      {
+        "block": 16,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.5359052295110502
+      },
+      {
+        "block": 20,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.5127475547666975
+      },
+      {
+        "block": 24,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.2957082225750802
+      }
+    ]
+  },
+  "bf16-v7": {
+    "parity": true,
+    "checked_positions": 68,
+    "decode_speedup": 1.1213365927781278,
+    "combined_speedup": 1.0878087080738033,
+    "transfer_reduction": 0.06684027777777779,
+    "accepted": 19,
+    "proposed": 61,
+    "blocks": [
+      {
+        "block": 32,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.6167803129202416
+      },
+      {
+        "block": 40,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.0132625271254017
+      },
+      {
+        "block": 48,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.1381566986444835
+      },
+      {
+        "block": 56,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 0.9483895983743195
+      }
+    ]
+  },
+  "compact": {
+    "parity": true,
+    "checked_positions": 68,
+    "decode_speedup": 1.1730781509701278,
+    "combined_speedup": 1.1483885419989919,
+    "transfer_reduction": 0.1348379629629629,
+    "accepted": 18,
+    "proposed": 57,
+    "blocks": [
+      {
+        "block": 32,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.424349928430747
+      },
+      {
+        "block": 40,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.07952788427609
+      },
+      {
+        "block": 48,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 1.1694232865680148
+      },
+      {
+        "block": 56,
+        "identical_ids": true,
+        "identical_logits": true,
+        "identical_kv": true,
+        "decode_speedup": 0.9647871225932239
+      }
+    ]
+  }
+}

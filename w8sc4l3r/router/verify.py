@@ -8,8 +8,8 @@ from .v4 import MIB
 from .v5 import check_mapping_budget
 
 
-def load_draft(folder, tokenizer, cap_bytes, check):
-    """Load a small BF16 Qwen draft first and subtract its reserved VRAM."""
+def load_draft(folder, tokenizer, cap_bytes, check, *, compact=False):
+    """Load a small Qwen draft, optionally packing its projections, then budget the target."""
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
     folder = Path(folder)
@@ -26,10 +26,19 @@ def load_draft(folder, tokenizer, cap_bytes, check):
     if vocab != tokenizer.get_vocab():
         raise ValueError("Incompatible draft token IDs")
     del draft_tokenizer, vocab
+    options = {}
+    if compact:
+        from transformers import BitsAndBytesConfig
+        options["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+        )
     draft = AutoModelForCausalLM.from_pretrained(
         folder, local_files_only=True, use_safetensors=True, trust_remote_code=False,
-        torch_dtype=torch.bfloat16, device_map={"": "cuda:0"},
+        torch_dtype=torch.bfloat16, device_map={"": "cuda:0"}, **options,
     ).eval()
+    if compact:
+        torch.cuda.empty_cache()
     check()
     # Account for allocator rounding and leave room for the draft's activations.
     remaining = cap_bytes - torch.cuda.memory_reserved() - 96 * MIB

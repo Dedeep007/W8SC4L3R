@@ -17,6 +17,7 @@ from .prefill import CudaGraphPrefill
 from .nf4 import load_nf4
 from .v5 import load_v5
 from .v6 import load_v6
+from .v7 import enable_layer_graphs, load_v7, verify_v7
 from .decode import GreedyDecoder
 from .v4 import Placement, calibrate, kv_bytes, mlp_paths, plan_placement, route_mlps
 from .trainer import TrainConfig, train_router
@@ -31,6 +32,9 @@ __all__ = [
     "load_nf4",
     "load_v5",
     "load_v6",
+    "enable_layer_graphs",
+    "load_v7",
+    "verify_v7",
     "mlp_paths",
     "plan_placement",
     "route_mlps",

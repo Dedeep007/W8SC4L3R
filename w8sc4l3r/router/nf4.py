@@ -122,7 +122,7 @@ def _weights(file, sizes, owners, per_tensor):
 
 def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
              max_pin_mib=512, device="cuda:0", spread=True, plan_only=False,
-             v5=False, check=None, int8_head=False, stage_pageable=False, v6=False):
+             v5=False, check=None, int8_head=False, stage_pageable=False, v6=False, v7=False):
     """Build a dedicated evaluation model without a full-precision intermediate.
 
     The returned model is inference-only. Never move it, train it, save its
@@ -133,8 +133,10 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     from accelerate import init_empty_weights
     from transformers import AutoConfig, AutoModelForCausalLM
 
-    v5 = v5 or v6
+    v5 = v5 or v6 or v7
     skip = tuple(skip)
+    if v7 and (skip or v6):
+        raise ValueError("V7 always verifies with all target layers")
     device = torch.device(device)
     if device.type != "cuda" or not torch.cuda.is_available():
         raise ValueError("NF4 loader requires CUDA")
@@ -183,7 +185,16 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
             if "lm_head.weight" not in sizes or model.lm_head.bias is not None:
                 raise ValueError("Expected a separate bias-free output matrix")
             fixed += Int8Head.storage_bytes(*model.lm_head.weight.shape) - sizes["lm_head.weight"]
-        if v6:
+        if v7:
+            if config.model_type != "qwen2":
+                raise ValueError("V7 single-token replay currently supports Qwen2")
+            # Reuse each layer's projections for all proposed positions before
+            # evicting them. Include Q/K/V/O so attention can also be paged.
+            names = tuple(path.rsplit(".", 1)[0] for path in mlps)
+            blocks = {key: index // 7 for key, index in blocks.items()}
+            groups = [sum(layer_sizes[i:i + 7]) for i in range(0, len(layer_sizes), 7)]
+            plan = plan_placement(groups, fixed, cap - workspace)
+        elif v6:
             from .v6 import routed_plan
             plan = routed_plan(names, layer_sizes, fixed, cap - workspace, mlps, skip, sizes)
         else:
@@ -253,6 +264,9 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     for module in model.modules():
         for name, tensor in module.named_buffers(recurse=False):
             setattr(module, name, tensor.to(device))
+    if v7:
+        from .v7 import install_replay
+        install_replay(model)
     model.eval()
     if pager:
         pager.attach(model, names)

@@ -1,0 +1,49 @@
+{
+  "type": "planning only, original BF16 output, 128 tokens",
+  "estimates": [
+    {
+      "draft_run": "bf16-v7",
+      "size": "14B",
+      "revision": "63af63299c76dc5f79e0b0801e11304f95760ec2",
+      "target_limit_mib": 3392.0,
+      "group_bytes": 137625600,
+      "resident": 5,
+      "streamed": 43,
+      "per_pass_bytes": 5917900800,
+      "minimum_available_ram_bytes": 9675997184
+    },
+    {
+      "draft_run": "bf16-v7",
+      "size": "32B",
+      "revision": "aa79e3472818bdec779075d80928602591d9f2a0",
+      "target_limit_mib": 3392.0,
+      "group_bytes": 243793920,
+      "resident": 1,
+      "streamed": 63,
+      "per_pass_bytes": 15359016960,
+      "minimum_available_ram_bytes": 19117113344
+    },
+    {
+      "draft_run": "compact",
+      "size": "14B",
+      "revision": "63af63299c76dc5f79e0b0801e11304f95760ec2",
+      "target_limit_mib": 3916.0,
+      "group_bytes": 137625600,
+      "resident": 9,
+      "streamed": 39,
+      "per_pass_bytes": 5367398400,
+      "minimum_available_ram_bytes": 9125494784
+    },
+    {
+      "draft_run": "compact",
+      "size": "32B",
+      "revision": "aa79e3472818bdec779075d80928602591d9f2a0",
+      "target_limit_mib": 3916.0,
+      "group_bytes": 243793920,
+      "resident": 3,
+      "streamed": 61,
+      "per_pass_bytes": 14871429120,
+      "minimum_available_ram_bytes": 18629525504
+    }
+  ]
+}
