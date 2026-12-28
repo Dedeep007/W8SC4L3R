@@ -158,8 +158,7 @@ def _ensure_min_blocks(
         return mask
     active_counts = mask.sum(dim=-1, keepdim=True)
     need_fix = active_counts < min_active
-    if not need_fix.any():
-        return mask
+    # A Python branch on need_fix.any() synchronizes CUDA and breaks graph capture.
     top_idx = probs.topk(min_active, dim=-1).indices
     floor_mask = torch.zeros_like(mask).scatter_(-1, top_idx, 1.0)
     return torch.where(need_fix, torch.maximum(mask, floor_mask), mask)

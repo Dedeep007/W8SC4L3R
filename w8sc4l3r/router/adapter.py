@@ -297,11 +297,13 @@ class _BlockViews:
 class RoutedCausalLM:
     """Non-destructive intermediary attaching a WeightScaleRouter to a frozen LM.
 
-    Supports three execution modes:
+    Supports four execution modes:
       - ``"dense_soft"``: differentiable masked/soft gating for training.
       - ``"dense_hard"``: hard threshold mask applied via dense multiplication.
       - ``"sparse_eval"``: real structured conditional execution that skips
         inactive sublayers completely and executes only active MLP weight blocks.
+      - ``"hybrid_eval"``: dense hard gates for multi-token token routing,
+        sparse dispatch for prefix routing and single-token calls.
     """
 
     def __init__(
@@ -330,12 +332,9 @@ class RoutedCausalLM:
             raise ValueError("Router num_layers does not match base model num_hidden_layers.")
         if base_model.config.intermediate_size != router.config.intermediate_size:
             raise ValueError("Router intermediate_size does not match base model intermediate_size.")
-        if mode not in ("dense_soft", "dense_hard", "sparse_eval"):
-            raise ValueError(f"Unknown mode {mode!r}.")
-
         self.base_model = base_model
         self.router = router
-        self.mode = mode
+        self.set_mode(mode)
         self.attached = False
 
         # Runtime routing hyperparameters updated by trainer during curriculum.
@@ -387,7 +386,7 @@ class RoutedCausalLM:
         return self.base_model.gpt_neox.layers
 
     def set_mode(self, mode: str) -> None:
-        if mode not in ("dense_soft", "dense_hard", "sparse_eval"):
+        if mode not in ("dense_soft", "dense_hard", "sparse_eval", "hybrid_eval"):
             raise ValueError(f"Unknown mode {mode!r}.")
         self.mode = mode
 
@@ -502,6 +501,12 @@ class RoutedCausalLM:
         )
 
     def _reset_stats(self, seq_len: int) -> None:
+        # Decide from shape and policy only. Reading the current masks here
+        # would reintroduce the device-to-host synchronization we want to avoid.
+        self._execution_mode = self.mode
+        if self.mode == "hybrid_eval":
+            token = (self.scope or self.router.config.routing_scope) == "token"
+            self._execution_mode = "dense_hard" if token and seq_len > 1 else "sparse_eval"
         self._prefix_start = None
         self._current_seq_len = seq_len
         self._current_soft_numerator = None
@@ -514,7 +519,7 @@ class RoutedCausalLM:
         self._current_executed_attn_flops_active = 0.0
         self._current_mlp_flops_total = 0.0
         self._current_attn_flops_total = 0.0
-        self._current_stats = RoutingStats(mode=self.mode) if self.collect_stats else None
+        self._current_stats = RoutingStats(mode=self._execution_mode) if self.collect_stats else None
 
     def _record_layer(
         self,
@@ -572,7 +577,7 @@ class RoutedCausalLM:
 
         # 2. Exact executed work matching actual control-flow branches taken.
         num_blocks = self.router.config.num_mlp_blocks
-        if self.mode == "sparse_eval":
+        if self._execution_mode == "sparse_eval":
             executed_attn_frac = 0.0 if attn_skipped_sparse else 1.0
             if mlp_skipped_sparse:
                 executed_mlp_frac = 0.0
@@ -602,7 +607,7 @@ class RoutedCausalLM:
 
         if not decision.forced:
             self._current_stats._prob_samples.append(decision.mlp_block_probs)
-            if self.mode == "sparse_eval":
+            if self._execution_mode == "sparse_eval":
                 if attn_skipped_sparse:
                     self._current_stats.attn_sublayers_skipped += 1
                 if mlp_skipped_sparse:
@@ -650,7 +655,7 @@ class RoutedCausalLM:
             self._current_stats.hard_compute_fraction = self._current_logical_active_flops / total
             self._current_stats.active_flops_fraction = (
                 self._current_stats.executed_flops_fraction
-                if self.mode == "sparse_eval"
+                if self._execution_mode == "sparse_eval"
                 else self._current_stats.logical_flops_fraction
             )
         if self._current_mlp_flops_total > 0:
@@ -658,7 +663,7 @@ class RoutedCausalLM:
             self._current_stats.executed_mlp_fraction = self._current_executed_mlp_flops_active / self._current_mlp_flops_total
             self._current_stats.active_mlp_fraction = (
                 self._current_stats.executed_mlp_fraction
-                if self.mode == "sparse_eval"
+                if self._execution_mode == "sparse_eval"
                 else self._current_stats.logical_mlp_fraction
             )
         if self._current_attn_flops_total > 0:
@@ -666,7 +671,7 @@ class RoutedCausalLM:
             self._current_stats.executed_attn_fraction = self._current_executed_attn_flops_active / self._current_attn_flops_total
             self._current_stats.active_attn_fraction = (
                 self._current_stats.executed_attn_fraction
-                if self.mode == "sparse_eval"
+                if self._execution_mode == "sparse_eval"
                 else self._current_stats.logical_attn_fraction
             )
         self.last_stats = self._current_stats
@@ -705,8 +710,8 @@ class RoutedCausalLM:
                 )
 
             attn_flops, mlp_flops = _estimate_layer_flops(self.base_model.config, self._current_seq_len)
-            is_sparse = self.mode == "sparse_eval"
-            is_hard = self.mode in ("dense_hard", "sparse_eval")
+            is_sparse = self._execution_mode == "sparse_eval"
+            is_hard = self._execution_mode != "dense_soft"
             decision = self._get_decision(
                 layer_idx,
                 hidden_states,
@@ -826,8 +831,8 @@ class RoutedCausalLM:
                 self._reset_stats(hidden_states.size(1))
 
             attn_flops, mlp_flops = _estimate_layer_flops(self.base_model.config, self._current_seq_len)
-            is_sparse = self.mode == "sparse_eval"
-            is_hard = self.mode in ("dense_hard", "sparse_eval")
+            is_sparse = self._execution_mode == "sparse_eval"
+            is_hard = self._execution_mode != "dense_soft"
             decision = self._get_decision(
                 layer_idx,
                 hidden_states,

@@ -2,6 +2,42 @@
 
 This router attaches to a frozen language model and selects MLP blocks and sublayers at runtime. The SmolLM2-135M version has 79,000 parameters with attention gates and 75,100 without them.
 
+## Faster token inference
+
+Use `hybrid_eval` to apply hard gates directly on the GPU during multi-token prompt processing. With statistics off, this avoids reading per-layer masks back to the CPU. It executes all blocks for these calls, so it works best when prompts already touch most blocks. Single-token calls and prefix routing still use sparse dispatch. With statistics enabled, `last_stats.mode` shows the actual path and dense calls report 100% executed branch work.
+
+```python
+from w8sc4l3r.router import CudaGraphPrefill, RoutedCausalLM
+
+# base and router are already on the same device and in eval mode.
+with RoutedCausalLM(base, router, mode="hybrid_eval", freeze_base=False) as routed:
+    routed.collect_stats = False
+    out = routed(input_ids=ids, use_cache=True)
+    next_ids = out.logits[:, -1:].argmax(dim=-1)
+    step = routed(input_ids=next_ids, past_key_values=out.past_key_values, use_cache=True)
+
+# For repeated scoring of unpadded, fixed-size CUDA prompts without KV caching.
+# Capture once outside the loop. Pass the unwrapped model after leaving the context.
+score = CudaGraphPrefill(base, ids, router)
+logits = score(ids)
+```
+
+Graph replay returns full logits and accepts new token values with the original shape, device and `torch.long` dtype. Use a dedicated, graph-compatible model with fixed parameters and configuration on one CUDA stream. Rebuild after changes. Capture uses dense hard token gates and does not support prefix routing, KV caching, sparse dispatch, padding masks or training.
+
+### Matched prompt latency
+
+[Raw samples and logit checks](../../benchmarks/router_prefill.json) from `python -m benchmarks.router_prefill` on the RTX 4050 Laptop GPU. Each mode scored four WikiText-2 test prompts of shape `[1, 128]` four times each, in rotating order. Timings used CUDA synchronization, BF16 model and router weights, no KV cache and no statistics. Graph replay includes copying the input and cloning the full output. One-time setup includes warmup and is excluded from medians.
+
+| Mode | Median (ms) | Graph setup (ms) |
+|---|---:|---:|
+| Dense base, eager | 57.71 | — |
+| Token router, sparse | 100.21 | — |
+| Token router, hybrid | 88.06 | — |
+| Dense base, graph | 10.13 | 1,335.94 |
+| Token router, graph | 12.38 | 754.39 |
+
+All routed modes produced identical logits across these 512 positions. The graph base also matched the eager base. Graph replay was 8.10× faster than eager sparse routing here, while the same optimization on the base model was faster still. These are repeated scoring measurements on four prompts. They do not measure cached generation speed. Inputs that activate partial block sets can produce rounding differences between sparse and dense evaluation.
+
 ## Fine-tuning for cached inference
 
 The three runs below started from the same 75,100-parameter `lfs_v2/no_attn_skip` checkpoint. Attention stays enabled at training and inference. For each run the trainer selected the best validation objective from the first 320 validation blocks, using hard gates, a fresh optimizer, initial gate noise of 0.04 and the saved temperature. The 0.5 gate threshold was fixed before test evaluation.

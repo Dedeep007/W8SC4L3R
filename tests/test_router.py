@@ -370,7 +370,52 @@ class RouterTests(unittest.TestCase):
         self.assertAlmostEqual(dh.executed_attn_fraction, 1.0, places=6)
         self.assertAlmostEqual(dh.logical_attn_fraction, 0.5, places=6)
         self.assertAlmostEqual(dh.logical_mlp_fraction, 0.25, places=6)
+        routed.set_mode("hybrid_eval")
+        with routed, torch.inference_mode():
+            routed(input_ids=seq, use_cache=False)
+            self.assertEqual(routed.last_stats.summary_dict(), dh.summary_dict())
         router.forward_layer = orig_forward
+
+    def test_hybrid_dispatch_does_not_unpack_token_prefill_flags(self):
+        base = _tiny_llama()
+        router = _diverse_router(base, min_active_mlp_blocks=2)
+        routed = RoutedCausalLM(base, router, mode="hybrid_eval")
+        routed.collect_stats = False
+        ids = torch.tensor([[4, 6, 9]])
+        with routed, torch.inference_mode(), mock.patch.object(
+            routed, "_sparse_flags", wraps=routed._sparse_flags
+        ) as flags:
+            for cache in (False, True):
+                routed(input_ids=ids, use_cache=cache)
+            flags.assert_not_called()
+            routed(input_ids=ids[:, :1], use_cache=False)
+            self.assertEqual(flags.call_count, router.config.num_layers)
+            routed.set_schedule_state(scope="prefix")
+            routed(input_ids=ids, use_cache=False)
+            self.assertEqual(flags.call_count, 2 * router.config.num_layers)
+
+    def test_cuda_graph_prefill_replays_new_inputs_and_restores_model(self):
+        from w8sc4l3r.router import CudaGraphPrefill
+
+        base = _tiny_llama()
+        ids = torch.tensor([[3, 6, 9]])
+        with self.assertRaisesRegex(ValueError, "CUDA"):
+            CudaGraphPrefill(base, ids)
+        if not torch.cuda.is_available():
+            self.skipTest("CUDA required for graph replay")
+        base = base.cuda()
+        ids = ids.cuda()
+        router = _diverse_router(base, min_active_mlp_blocks=2).cuda()
+        original = [layer.forward for layer in base.model.layers]
+        graph = CudaGraphPrefill(base, ids, router)
+        self.assertEqual(original, [layer.forward for layer in base.model.layers])
+        a = graph(ids)
+        b = graph(ids + 1)
+        with RoutedCausalLM(base, router, mode="dense_hard") as routed, torch.inference_mode():
+            for result, x in ((a, ids), (b, ids + 1)):
+                torch.testing.assert_close(result, routed(input_ids=x, use_cache=False).logits)
+        with self.assertRaisesRegex(ValueError, "shape"):
+            graph(ids[:, :1])
 
     def test_straight_through_gate_grad_and_nograd_fast_path(self):
         from w8sc4l3r.router.model import _straight_through_gate

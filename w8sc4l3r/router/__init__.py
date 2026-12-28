@@ -13,10 +13,12 @@ from .generic import (
 )
 from .losses import RouterLossConfig, budget_weight_scale, compute_router_loss
 from .model import LayerDecision, RouterConfig, WeightScaleRouter
+from .prefill import CudaGraphPrefill
 from .trainer import TrainConfig, train_router
 
 __all__ = [
     "CompatibilityReport",
+    "CudaGraphPrefill",
     "GenericBlockSpec",
     "GenericLayerStats",
     "GenericRoutedModel",

@@ -193,6 +193,16 @@ class RouterCompatibilityTests(unittest.TestCase):
                         steps.append(out.logits)
                     self.assertLess((full_kv - torch.cat(steps, dim=1)).abs().max().item(), 1e-4)
 
+                    routed_div.set_mode("hybrid_eval")
+                    hybrid = routed_div(input_ids=seq, use_cache=False).logits
+                    torch.testing.assert_close(hybrid, ref, atol=1e-5, rtol=0)
+                    prefill = routed_div(input_ids=seq[:, :-1], use_cache=True)
+                    self.assertEqual(routed_div.last_stats.mode, "dense_hard")
+                    step = routed_div(input_ids=seq[:, -1:], past_key_values=prefill.past_key_values, use_cache=True)
+                    self.assertEqual(routed_div.last_stats.mode, "sparse_eval")
+                    joined = torch.cat([prefill.logits, step.logits], dim=1)
+                    torch.testing.assert_close(joined, full_kv, atol=1e-4, rtol=0)
+
     def test_compatibility_registry_reports_unsupported_and_opt_in_honestly(self):
         # GPT-2 is NOT claimed as built-in supported without an explicit opt-in spec.
         gpt2 = GPT2LMHeadModel(GPT2Config(vocab_size=32, n_embd=16, n_layer=2, n_head=2, n_positions=32))
