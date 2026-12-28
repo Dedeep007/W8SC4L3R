@@ -14,11 +14,22 @@ from .generic import (
 from .losses import RouterLossConfig, budget_weight_scale, compute_router_loss
 from .model import LayerDecision, RouterConfig, WeightScaleRouter
 from .prefill import CudaGraphPrefill
+from .nf4 import load_nf4
+from .decode import GreedyDecoder
+from .v4 import Placement, calibrate, kv_bytes, mlp_paths, plan_placement, route_mlps
 from .trainer import TrainConfig, train_router
 
 __all__ = [
     "CompatibilityReport",
     "CudaGraphPrefill",
+    "GreedyDecoder",
+    "Placement",
+    "calibrate",
+    "kv_bytes",
+    "load_nf4",
+    "mlp_paths",
+    "plan_placement",
+    "route_mlps",
     "GenericBlockSpec",
     "GenericLayerStats",
     "GenericRoutedModel",

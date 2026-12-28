@@ -326,6 +326,8 @@ class RoutedCausalLM:
             raise ValueError(
                 f"Refusing to attach RoutedCausalLM (fail-closed): {structure_error}"
             )
+        if any(getattr(p, "quant_state", None) is not None for p in base_model.parameters()):
+            raise ValueError("Packed weights cannot be sliced by RoutedCausalLM. Use V4 whole-MLP routing.")
         if base_model.config.hidden_size != router.config.hidden_size:
             raise ValueError("Router hidden_size does not match base model hidden_size.")
         if base_model.config.num_hidden_layers != router.config.num_layers:
