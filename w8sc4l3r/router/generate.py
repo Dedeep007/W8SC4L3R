@@ -11,6 +11,8 @@ import torch
 from .decode import GreedyDecoder
 from .nf4 import ResourceGuard, available_budget, load_nf4
 from .v4 import MIB
+from .v6 import read_route
+from .verify import load_draft, verify
 
 
 @torch.inference_mode()
@@ -27,8 +29,12 @@ def main():
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--route", type=Path, help="Optional calibration report for this checkpoint")
     parser.add_argument("--prefetch", action="store_true")
-    parser.add_argument("--v5", action="store_true", help="Mapped input lookup and dense projection paging")
-    parser.add_argument("--int8-head", action="store_true", help="V5 only, lossy output matrix compression")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--v5", action="store_true", help="Mapped input lookup and dense projection paging")
+    versions.add_argument("--v6", action="store_true", help="Calibrated projection paging with optional draft")
+    parser.add_argument("--draft", type=Path, help="Small local Qwen2 BF16 draft checkpoint for V6")
+    parser.add_argument("--width", type=int, default=3, choices=range(1, 7))
+    parser.add_argument("--int8-head", action="store_true", help="V5/V6 lossy output matrix compression")
     parser.add_argument("--eager", action="store_true")
     parser.add_argument("--raw", action="store_true", help="Do not apply the tokenizer's chat template")
     args = parser.parse_args()
@@ -42,18 +48,22 @@ def main():
     cap = available_budget(args.limit_mib, "cuda:0")
     torch.cuda.set_per_process_memory_fraction(cap / torch.cuda.get_device_properties(0).total_memory)
     skip = []
-    if args.route:
+    if args.draft and (not args.v6 or args.plan_only):
+        parser.error("--draft requires --v6 generation")
+    if args.route and args.v6:
+        skip = read_route(args.route, args.checkpoint, args.int8_head)
+    elif args.route:
         report = json.loads(args.route.read_text(encoding="utf-8"))
-        if report["model"] != args.checkpoint.name:
+        if report.get("version") == 6 or report["model"] != args.checkpoint.name:
             parser.error("route checkpoint mismatch")
         skip = report["calibration"]["skip"]
     options = dict(limit_mib=args.limit_mib, max_tokens=args.context, skip=skip)
-    if args.int8_head and not args.v5:
-        parser.error("--int8-head requires --v5")
-    if args.v5:
-        if args.route or args.context > 256:
-            parser.error("V5 uses the dense route and a maximum context of 256")
-        options.update(v5=True, int8_head=args.int8_head, check=check)
+    if args.int8_head and not (args.v5 or args.v6):
+        parser.error("--int8-head requires --v5 or --v6")
+    if args.v5 or args.v6:
+        if (args.v5 and args.route) or args.context > 256:
+            parser.error("V5 requires a dense route. V5 and V6 allow at most 256 tokens.")
+        options.update(v5=args.v5, v6=args.v6, int8_head=args.int8_head, check=check)
     if args.plan_only:
         print(json.dumps(asdict(load_nf4(args.checkpoint, plan_only=True, **options)), indent=2))
         return
@@ -68,18 +78,27 @@ def main():
         if ids.size(1) + args.max_new_tokens > args.context:
             parser.error("prompt and generation exceed the context budget")
         prompts.append(ids)
+    if args.draft:
+        draft, remaining = load_draft(args.draft, tokenizer, cap, check)
+        options["limit_mib"] = remaining / MIB
     model, plan, pager = load_nf4(args.checkpoint, **options)
     check()
     if pager:
         pager.prefetch = args.prefetch
-    graph = not args.v5 and not args.eager and not pager and model.config.model_type in ("llama", "qwen2", "mistral")
+    graph = not (args.v5 or args.v6 or args.eager or pager) and model.config.model_type in ("llama", "qwen2", "mistral")
     decoder = GreedyDecoder(model, max_tokens=args.context, graph=graph)
-    unit = "projections" if args.v5 else "MLPs"
-    print(f"{len(plan.resident)} resident, {len(plan.streamed)} streamed, {len(skip)} skipped {unit}. "
+    unit = "projections" if args.v5 or args.v6 else "MLPs"
+    print(f"{len(plan.resident)} resident, {len(plan.streamed)} streamed, {len(plan.skipped)} skipped {unit}. "
           f"Graph replay {graph}. Allocator cap {cap / MIB:.0f} MiB.")
     for ids in prompts:
         check()
-        scores = decoder.start(ids.cuda())
+        ids = ids.cuda()
+        scores = decoder.start(ids)
+        if args.draft:
+            tokens, _ = verify(decoder, draft, ids, scores.argmax(-1), args.max_new_tokens - 1,
+                               width=args.width, eos=tokenizer.eos_token_id)
+            print(tokenizer.decode(tokens, skip_special_tokens=True))
+            continue
         tokens = []
         for i in range(args.max_new_tokens):
             token = scores.argmax(-1)

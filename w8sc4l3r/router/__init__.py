@@ -16,6 +16,7 @@ from .model import LayerDecision, RouterConfig, WeightScaleRouter
 from .prefill import CudaGraphPrefill
 from .nf4 import load_nf4
 from .v5 import load_v5
+from .v6 import load_v6
 from .decode import GreedyDecoder
 from .v4 import Placement, calibrate, kv_bytes, mlp_paths, plan_placement, route_mlps
 from .trainer import TrainConfig, train_router
@@ -29,6 +30,7 @@ __all__ = [
     "kv_bytes",
     "load_nf4",
     "load_v5",
+    "load_v6",
     "mlp_paths",
     "plan_placement",
     "route_mlps",

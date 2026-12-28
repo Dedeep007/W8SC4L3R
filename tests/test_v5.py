@@ -107,6 +107,18 @@ class V5Tests(unittest.TestCase):
                 torch.testing.assert_close(model(ids).logits, expected, atol=0, rtol=0)
                 torch.testing.assert_close(staged(ids).logits, expected, atol=0, rtol=0)
             self.assertEqual(pager.bytes, 3 * packed)
+            from w8sc4l3r.router import load_v6, mlp_paths, route_mlps
+            with patch("w8sc4l3r.router.nf4.available_budget", return_value=cap):
+                routed, smaller, routed_pager = load_v6(directory, skip=[1], max_tokens=32)
+            self.assertEqual(smaller.skipped, (11, 12, 13))
+            # Reclaimed scales can fit additional resident projections.
+            names = projection_paths(config.model_type, mlp_paths(reference))
+            resident = sum(state[names[i] + ".weight"].numel() for i in smaller.resident)
+            self.assertEqual(smaller.transfer_bytes + resident, packed - 3 * 16384)
+            with route_mlps(reference, [1]):
+                torch.testing.assert_close(routed(ids).logits, reference(ids).logits, rtol=0, atol=0)
+            self.assertEqual(routed_pager.bytes, smaller.transfer_bytes)
+            del routed, routed_pager
             a, b = GreedyDecoder(reference, 32), GreedyDecoder(model, 32)
             self.assertTrue(torch.equal(a.generate(ids, 5), b.generate(ids, 5)))
             compressed, compact, _ = load_v5(directory, int8_head=True, max_tokens=32)

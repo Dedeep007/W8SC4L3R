@@ -1,0 +1,266 @@
+{
+  "version": 6,
+  "model": "Qwen2.5-14B-Instruct-bnb-4bit",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "torch": "2.7.1+cu118",
+  "transformers": "4.46.1",
+  "dataset": "Salesforce/wikitext wikitext-2-raw-v1",
+  "int8_head": true,
+  "context": 128,
+  "block_size": 64,
+  "cap_bytes": 4697620480,
+  "draft": "Qwen2.5-0.5B-Instruct",
+  "target_limit_mib": 3392.0,
+  "width": 3,
+  "split": "test",
+  "skip": [],
+  "packed_parameters": 13212057600,
+  "packed_bytes_per_forward": 4812963840,
+  "resident": 200,
+  "streamed": 136,
+  "skipped_projections": [],
+  "pinned_bytes": 530841600,
+  "steps": 16,
+  "repeats": 1,
+  "greedy": {
+    "prefill_ms": 1426.3811000000005,
+    "decode_ms_per_token": 793.3114749999999,
+    "combined_ms": 14045.932999999997,
+    "tokens_per_second": 1.2605389327060978,
+    "samples": [
+      {
+        "block": 16,
+        "prefill_ms": 1352.9494,
+        "decode_ms_per_token": 793.3114749999999,
+        "combined_ms": 14045.932999999997,
+        "packed_bytes": 43316674560,
+        "greedy_ids": [
+          1154,
+          264,
+          3908,
+          883,
+          448,
+          1634,
+          712,
+          1389,
+          364,
+          82,
+          27339,
+          879,
+          374,
+          4460,
+          311,
+          3960,
+          1246
+        ],
+        "rounds": [
+          {
+            "proposed": 3,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 3,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 2,
+            "emitted": 3
+          },
+          {
+            "proposed": 3,
+            "accepted": 2,
+            "emitted": 3
+          },
+          {
+            "proposed": 3,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 2,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 0,
+            "accepted": 0,
+            "emitted": 1
+          }
+        ]
+      },
+      {
+        "block": 20,
+        "prefill_ms": 1431.004999999999,
+        "decode_ms_per_token": 785.1816062499996,
+        "combined_ms": 13993.910699999993,
+        "packed_bytes": 43316674560,
+        "greedy_ids": [
+          279,
+          220,
+          17,
+          15,
+          16,
+          19,
+          4531,
+          330,
+          576,
+          64706,
+          10140,
+          330,
+          16263,
+          7487,
+          16570,
+          82,
+          323
+        ],
+        "rounds": [
+          {
+            "proposed": 3,
+            "accepted": 3,
+            "emitted": 4
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 2,
+            "emitted": 3
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 2,
+            "emitted": 3
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 2,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 1,
+            "accepted": 1,
+            "emitted": 2
+          }
+        ]
+      },
+      {
+        "block": 24,
+        "prefill_ms": 1426.3811000000005,
+        "decode_ms_per_token": 1156.0243375,
+        "combined_ms": 19922.7705,
+        "packed_bytes": 62568529920,
+        "greedy_ids": [
+          75434,
+          4278,
+          374,
+          12767,
+          323,
+          2239,
+          311,
+          5257,
+          31365,
+          7586,
+          659,
+          15687,
+          29253,
+          364,
+          82,
+          75434,
+          4278
+        ],
+        "rounds": [
+          {
+            "proposed": 3,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 0,
+            "emitted": 1
+          },
+          {
+            "proposed": 3,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 2,
+            "accepted": 1,
+            "emitted": 2
+          },
+          {
+            "proposed": 0,
+            "accepted": 0,
+            "emitted": 1
+          }
+        ]
+      }
+    ]
+  },
+  "target_decode_passes": 28,
+  "proposed": 73,
+  "accepted": 20,
+  "packed_decode_bytes_per_token": 2807562240.0,
+  "peak_reserved": 4150263808,
+  "peak_allocated": 4090843648,
+  "min_sampled_free_vram": 1126170624,
+  "min_sampled_available_ram": 6210981888,
+  "peak_sampled_gpu_c": 55
+}

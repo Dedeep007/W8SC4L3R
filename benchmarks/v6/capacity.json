@@ -1,0 +1,14 @@
+{
+  "kind": "hypothetical sizing only, no 32B execution",
+  "layers": 64,
+  "target_limit_mib": 4480,
+  "assumed_available_host_bytes": 12079595520,
+  "checkpoint": "unsloth/Qwen2.5-32B-Instruct-bnb-4bit",
+  "revision": "aa79e3472818bdec779075d80928602591d9f2a0",
+  "int8_head": true,
+  "packed_target_bytes_per_pass": 13094092800,
+  "required_available_host_bytes": 16852189184,
+  "packed_bytes_per_streamed_mlp": 212336640,
+  "skips_to_cover_ram_gap_at_fixed_placement": 23,
+  "packed_bytes_after_one_streamed_skip": 12881756160
+}

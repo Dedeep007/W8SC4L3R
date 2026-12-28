@@ -1,5 +1,7 @@
 # Weight Scaling Router (`w8sc4l3r.router`)
 
+See [V6 calibrated routing and draft verification](V6.md) for Qwen2.5-14B on a 6 GB GPU, including separate measurements for skipping MLPs and verifying multiple tokens per pass.
+
 For models larger than VRAM, see [V5 projection paging](V5.md). It keeps the input embedding table in host memory and can page individual attention and MLP projections.
 
 For 4-bit inference, see [V4 on a 6 GB GPU](V4.md). It includes automatic memory placement, calibrated whole-MLP routing and cached CUDA graph generation, with a measured Mistral 7B comparison. The floating-point router below uses a different weight layout.

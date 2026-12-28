@@ -1,0 +1,70 @@
+{
+  "routed": {
+    "decode_speedup": 1.0215617509589077,
+    "combined_speedup": 1.0266597164256255,
+    "targets": 1008,
+    "same_top1": 902,
+    "top1_fraction": 0.8948412698412699,
+    "ppl_ratio": 1.0316787345212368,
+    "identical_quality_logits": false,
+    "matching_greedy_sequences": 4,
+    "sequences": 6,
+    "target_projection_weights_removed": 212336640,
+    "packed_target_transfer_reduction": 0.028846153846153855
+  },
+  "draft": {
+    "decode_speedup": 1.6801507449573228,
+    "combined_speedup": 1.3772023749688607,
+    "targets": 1008,
+    "same_top1": 1008,
+    "top1_fraction": 1.0,
+    "ppl_ratio": 1.0,
+    "identical_quality_logits": true,
+    "matching_greedy_sequences": 6,
+    "sequences": 6,
+    "target_projection_weights_removed": 0,
+    "packed_target_transfer_reduction": 0.4914529914529915
+  },
+  "routed-draft": {
+    "decode_speedup": 1.1148834050662308,
+    "combined_speedup": 1.0085116335758657,
+    "targets": 1008,
+    "same_top1": 902,
+    "top1_fraction": 0.8948412698412699,
+    "ppl_ratio": 1.0316787345212368,
+    "identical_quality_logits": false,
+    "matching_greedy_sequences": 4,
+    "sequences": 6,
+    "target_projection_weights_removed": 212336640,
+    "packed_target_transfer_reduction": 0.43162393162393164
+  },
+  "draft_vs_routed_same_target": {
+    "decode_speedup": 1.0913519461938794,
+    "combined_speedup": 0.9823231762584944,
+    "targets": 1008,
+    "same_top1": 1008,
+    "top1_fraction": 1.0,
+    "ppl_ratio": 1.0,
+    "identical_quality_logits": true,
+    "matching_greedy_sequences": 6,
+    "sequences": 6,
+    "target_projection_weights_removed": 0,
+    "packed_target_transfer_reduction": 0.4147414741474147
+  },
+  "long-3": {
+    "decode_speedup": 1.384651903276705,
+    "combined_speedup": 1.3342171004233043,
+    "matching_greedy_sequences": 1,
+    "sequences": 3,
+    "target_projection_weights_removed": 0,
+    "packed_target_transfer_reduction": 0.23717948717948723
+  },
+  "long-5": {
+    "decode_speedup": 1.294140499086234,
+    "combined_speedup": 1.252334638184659,
+    "matching_greedy_sequences": 1,
+    "sequences": 3,
+    "target_projection_weights_removed": 0,
+    "packed_target_transfer_reduction": 0.23717948717948723
+  }
+}

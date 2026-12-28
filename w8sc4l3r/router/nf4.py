@@ -122,7 +122,7 @@ def _weights(file, sizes, owners, per_tensor):
 
 def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
              max_pin_mib=512, device="cuda:0", spread=True, plan_only=False,
-             v5=False, check=None, int8_head=False, stage_pageable=False):
+             v5=False, check=None, int8_head=False, stage_pageable=False, v6=False):
     """Build a dedicated evaluation model without a full-precision intermediate.
 
     The returned model is inference-only. Never move it, train it, save its
@@ -133,6 +133,8 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     from accelerate import init_empty_weights
     from transformers import AutoConfig, AutoModelForCausalLM
 
+    v5 = v5 or v6
+    skip = tuple(skip)
     device = torch.device(device)
     if device.type != "cuda" or not torch.cuda.is_available():
         raise ValueError("NF4 loader requires CUDA")
@@ -154,6 +156,7 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     with init_empty_weights(include_buffers=False):
         model = AutoModelForCausalLM.from_config(config, trust_remote_code=False)
     names = mlp_paths(model)
+    mlps = names
     files = _files(folder)
     if v5:
         lengths = [file.stat().st_size for file in files]
@@ -166,7 +169,7 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     if v5:
         import psutil
 
-        if skip or priority is not None or not spread or config.tie_word_embeddings:
+        if (skip and not v6) or priority is not None or not spread or config.tie_word_embeddings:
             raise ValueError("V5 requires untied embeddings and an unmodified dense route")
         if max_tokens > 256 or getattr(config, "pretraining_tp", 1) != 1:
             raise ValueError("V5 supports up to 256 tokens and unsharded projections")
@@ -180,7 +183,11 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
             if "lm_head.weight" not in sizes or model.lm_head.bias is not None:
                 raise ValueError("Expected a separate bias-free output matrix")
             fixed += Int8Head.storage_bytes(*model.lm_head.weight.shape) - sizes["lm_head.weight"]
-        plan = plan_projections(names, layer_sizes, fixed, cap - workspace)
+        if v6:
+            from .v6 import routed_plan
+            plan = routed_plan(names, layer_sizes, fixed, cap - workspace, mlps, skip, sizes)
+        else:
+            plan = plan_projections(names, layer_sizes, fixed, cap - workspace)
         if not plan_only:
             check_host_budget(plan.transfer_bytes, max_pin_mib * MIB, psutil.virtual_memory().available)
             check_mapping_budget(plan.transfer_bytes + sizes["model.embed_tokens.weight"]
@@ -193,8 +200,8 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
         plan = plan_placement(layer_sizes, fixed, cap - workspace, skip=skip, priority=priority, spread=spread)
     if plan_only:
         return plan
-    for i in plan.skipped:
-        owner, _, attr = names[i].rpartition(".")
+    for i in (skip if v6 else plan.skipped):
+        owner, _, attr = mlps[i].rpartition(".")
         setattr(model.get_submodule(owner), attr, ZeroResidual())
     pager = WeightPager(plan, device, max_pin_mib * MIB, stage_pageable=stage_pageable) if plan.streamed else None
     # The safetensors CPU views remain mapped for unpinned streamed weights.

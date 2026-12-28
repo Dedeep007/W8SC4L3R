@@ -1,0 +1,191 @@
+{
+  "disagreements": [
+    {
+      "block": 16,
+      "width": 3,
+      "token_index": 1,
+      "original_pair": [
+        279,
+        264
+      ],
+      "fresh_single": {
+        "prediction": 279,
+        "margin": 0.125,
+        "disputed_logits": [
+          18.5,
+          18.375
+        ]
+      },
+      "fresh_batched": {
+        "prediction": 264,
+        "margin": 0.0,
+        "disputed_logits": [
+          18.5,
+          18.5
+        ]
+      },
+      "original_history": {
+        "prediction": 264,
+        "margin": 0.0,
+        "disputed_logits": [
+          18.5,
+          18.5
+        ]
+      },
+      "nonzero_future_cache_entries_per_round": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reproduced": true
+    },
+    {
+      "block": 24,
+      "width": 3,
+      "token_index": 5,
+      "original_pair": [
+        5646,
+        2239
+      ],
+      "fresh_single": {
+        "prediction": 5646,
+        "margin": 0.125,
+        "disputed_logits": [
+          18.25,
+          18.125
+        ]
+      },
+      "fresh_batched": {
+        "prediction": 5646,
+        "margin": 0.125,
+        "disputed_logits": [
+          18.375,
+          18.25
+        ]
+      },
+      "original_history": {
+        "prediction": 2239,
+        "margin": 0.0,
+        "disputed_logits": [
+          18.25,
+          18.25
+        ]
+      },
+      "nonzero_future_cache_entries_per_round": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reproduced": true
+    },
+    {
+      "block": 16,
+      "width": 5,
+      "token_index": 1,
+      "original_pair": [
+        279,
+        264
+      ],
+      "fresh_single": {
+        "prediction": 279,
+        "margin": 0.125,
+        "disputed_logits": [
+          18.5,
+          18.375
+        ]
+      },
+      "fresh_batched": {
+        "prediction": 264,
+        "margin": 0.0,
+        "disputed_logits": [
+          18.5,
+          18.5
+        ]
+      },
+      "original_history": {
+        "prediction": 264,
+        "margin": 0.0,
+        "disputed_logits": [
+          18.5,
+          18.5
+        ]
+      },
+      "nonzero_future_cache_entries_per_round": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reproduced": true
+    },
+    {
+      "block": 24,
+      "width": 5,
+      "token_index": 5,
+      "original_pair": [
+        5646,
+        2239
+      ],
+      "fresh_single": {
+        "prediction": 5646,
+        "margin": 0.125,
+        "disputed_logits": [
+          18.25,
+          18.125
+        ]
+      },
+      "fresh_batched": {
+        "prediction": 5646,
+        "margin": 0.125,
+        "disputed_logits": [
+          18.375,
+          18.25
+        ]
+      },
+      "original_history": {
+        "prediction": 2239,
+        "margin": 0.0,
+        "disputed_logits": [
+          18.25,
+          18.25
+        ]
+      },
+      "nonzero_future_cache_entries_per_round": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reproduced": true
+    }
+  ],
+  "peak_reserved": 4152360960,
+  "min_sampled_free_vram": 1124073472,
+  "peak_sampled_gpu_c": 58
+}
