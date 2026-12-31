@@ -1,6 +1,7 @@
-"""V7 wall-clock timing and full-vocabulary greedy parity, one process per mode."""
+"""V7/V8 wall-clock timing and full-vocabulary greedy parity, one process per mode."""
 
 import argparse
+import gc
 import hashlib
 import json
 import os
@@ -19,6 +20,7 @@ from w8sc4l3r.router.nf4 import ResourceGuard, available_budget
 from w8sc4l3r.router.v4 import MIB
 from w8sc4l3r.router.v5 import load_v5
 from w8sc4l3r.router.v7 import enable_layer_graphs, load_v7, verify_v7
+from w8sc4l3r.router.v8 import load_v8, verify_v8
 from w8sc4l3r.router.verify import load_draft
 from .router_v6 import summarize
 
@@ -45,6 +47,10 @@ def sample(decoder, draft, pager, plan, prompt, steps, args):
         tokens = torch.cat(tokens, 1)[0].tolist()
         rounds = []
         passes = steps
+    elif args.v8:
+        tokens, rounds = verify_v8(decoder, draft, prompt, scores.argmax(-1), steps,
+                                   width=args.width, alternatives=args.alternatives, observe=logits.append)
+        passes = len(rounds)
     else:
         tokens, rounds = verify_v7(decoder, draft, prompt, scores.argmax(-1), steps,
                                    width=args.width, adaptive=not args.fixed, observe=logits.append)
@@ -71,11 +77,21 @@ def main():
     parser.add_argument("--fixed", action="store_true")
     parser.add_argument("--graphs", action="store_true")
     parser.add_argument("--compact-draft", action="store_true")
+    parser.add_argument("--pin-mib", type=int)
+    parser.add_argument("--v8", action="store_true")
+    parser.add_argument("--alternatives", type=int, choices=range(5), default=3)
+    parser.add_argument("--two-slots", action="store_true")
     parser.add_argument("--bf16-head", action="store_true")
     parser.add_argument("--blocks", type=int, nargs="+", default=[16, 20, 24])
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if args.v8 and (not args.draft or args.fixed or not args.bf16_head):
+        parser.error("Use --draft and --bf16-head with adaptive V8")
+    if args.two_slots and not args.v8:
+        parser.error("--two-slots is a V8 option")
+    if args.pin_mib is None:
+        args.pin_mib = 0 if args.v8 else 512
     if not args.draft and (args.graphs or args.compact_draft or args.fixed):
         parser.error("Draft settings require --draft")
     if not 1 <= args.steps <= 48 or min(args.blocks) < 0 or max(args.blocks) > 127:
@@ -92,9 +108,15 @@ def main():
     draft, remaining = None, cap
     if args.draft:
         draft, remaining = load_draft(args.draft, tokenizer, cap, check, compact=args.compact_draft)
-    loader = load_v7 if draft is not None else load_v5
+    del tokenizer
+    gc.collect()
+    import psutil
+    available = psutil.virtual_memory().available
+    print("Available RAM MiB before loading", available / MIB)
+    loader = load_v8 if args.v8 else load_v7 if draft is not None else load_v5
+    options = dict(single_slot=not args.two_slots) if args.v8 else {}
     model, plan, pager = loader(args.checkpoint, limit_mib=remaining / MIB, max_tokens=128,
-                                int8_head=not args.bf16_head, check=check)
+                                int8_head=not args.bf16_head, check=check, max_pin_mib=args.pin_mib, **options)
     decoder = GreedyDecoder(model, 128)
     if args.graphs:
         enable_layer_graphs(model)
@@ -114,11 +136,13 @@ def main():
                   bitsandbytes=bitsandbytes.__version__, dataset="Salesforce/wikitext wikitext-2-raw-v1 test",
                   block_size=64, steps=args.steps, context=128, int8_head=not args.bf16_head,
                   cap_bytes=cap, compact_draft=args.compact_draft,
+                  version=8 if args.v8 else 7 if draft else 5, alternatives=args.alternatives if args.v8 else 0,
+                  resident=len(plan.resident), streamed=len(plan.streamed), slots=len(pager.slots) if pager else 0,
                   target_limit_mib=remaining / MIB, width=args.width if draft else 0,
                   adaptive=bool(draft) and not args.fixed, graphs=args.graphs, warmup_ms=warmup["combined_ms"],
                   packed_bytes_per_forward=plan.transfer_bytes,
                   packed_decode_bytes_per_token=passes * plan.transfer_bytes / (len(samples) * args.steps),
-                  pinned_bytes=pager.pinned_bytes if pager else 0, decode_passes=passes,
+                  available_before_load=available, pinned_bytes=pager.pinned_bytes if pager else 0, decode_passes=passes,
                   timing=summarize(samples), peak_reserved=torch.cuda.max_memory_reserved(),
                   peak_allocated=torch.cuda.max_memory_allocated(), min_sampled_free_vram=check.min_vram,
                   min_sampled_available_ram=check.min_ram, peak_sampled_gpu_c=check.peak)

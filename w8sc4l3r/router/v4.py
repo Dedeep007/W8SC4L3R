@@ -27,12 +27,14 @@ class Placement:
     budget_bytes: int
 
 
-def plan_placement(sizes, fixed_bytes, budget_bytes, *, skip=(), priority=None, spread=True):
-    """Keep high-priority weights resident, reserving two bounded DMA slots.
+def plan_placement(sizes, fixed_bytes, budget_bytes, *, skip=(), priority=None, spread=True, slots=2):
+    """Keep high-priority weights resident, reserving one or two bounded DMA slots.
 
     fixed_bytes includes non-pageable weights and all quantization metadata.
     The caller sets aside runtime and KV headroom before calling this function.
     """
+    if slots not in (1, 2):
+        raise ValueError("Expected one or two staging slots")
     sizes = tuple(sizes)
     if not sizes or min(sizes) <= 0 or fixed_bytes < 0 or budget_bytes <= 0:
         raise ValueError("Expected positive layer sizes and budget, nonnegative fixed cost")
@@ -49,9 +51,9 @@ def plan_placement(sizes, fixed_bytes, budget_bytes, *, skip=(), priority=None, 
     if total <= budget_bytes:
         return Placement(tuple(active), (), skip, total, 0, 0, budget_bytes)
     slot = max((sizes[i] for i in active), default=0)
-    used = fixed_bytes + 2 * slot
+    used = fixed_bytes + slots * slot
     if used > budget_bytes:
-        raise MemoryError("Fixed weights and two staging buffers exceed the weight budget")
+        raise MemoryError("Fixed weights and staging buffers exceed the weight budget")
     resident = []
     for i in sorted(active, key=lambda j: -priority[j]):
         if used + sizes[i] <= budget_bytes:
@@ -183,23 +185,26 @@ def calibrate(model, batches, *, paths=None, max_skips=3, max_ppl_ratio=1.03,
 
 
 class WeightPager:
-    """Two reusable CUDA buffers. Each packed projection owns its own scales.
+    """Reusable CUDA buffers. Each packed projection owns its own scales.
 
     Only the packed bytes alias. Slot reuse waits for the previous MLP to finish.
     The next active MLP is known from the calibrated route, so its transfer can
     run concurrently with the current computation. Operates on one CUDA stream.
     """
 
-    def __init__(self, plan, device, max_pin_bytes, *, stage_pageable=False):
+    def __init__(self, plan, device, max_pin_bytes, *, stage_pageable=False, slots=2):
+        if slots not in (1, 2) or (slots == 1 and stage_pageable):
+            raise ValueError("Host staging requires two device slots")
         self.order = plan.streamed
         self.device = device
         self.compute = torch.cuda.current_stream(device)
         self.copy = torch.cuda.Stream(device=device)
-        self.slots = [torch.empty(plan.slot_bytes, dtype=torch.uint8, device=device) for _ in range(2)]
+        self.slots = [torch.empty(plan.slot_bytes, dtype=torch.uint8, device=device) for _ in range(slots)]
         self.copy.wait_stream(self.compute)
-        self.sources = [[] for _ in self.order]
-        self.ready = [torch.cuda.Event() for _ in range(2)]
-        self.done = [torch.cuda.Event() for _ in range(2)]
+        # Immutable CPU inputs may be backed by read-only file mappings.
+        self._sources = [[] for _ in self.order]
+        self.ready = [torch.cuda.Event() for _ in range(slots)]
+        self.done = [torch.cuda.Event() for _ in range(slots)]
         self.pinned_bytes = 0
         self.max_pin_bytes = max_pin_bytes
         self.staging = []
@@ -221,18 +226,19 @@ class WeightPager:
         if self.pinned_bytes + data.numel() <= self.max_pin_bytes:
             source = data.pin_memory()
             self.pinned_bytes += data.numel()
-        offset = sum(t.numel() for t, _ in self.sources[idx])
-        target = self.slots[idx % 2].narrow(0, offset, data.numel()).view_as(data)
-        self.sources[idx].append((source, target))
+        offset = sum(t.numel() for t, _ in self._sources[idx])
+        target = self.slots[idx % len(self.slots)].narrow(0, offset, data.numel()).view_as(data)
+        self._sources[idx].append((source, target))
         return target
 
     def _copy(self, idx):
-        sources = self.sources[idx]
+        sources = self._sources[idx]
+        slot = idx % len(self.slots)
         if self.staging and not all(source.is_pinned() for source, _ in sources):
             # A CPU write must wait for the previous DMA read of this host
             # slot. The distinct device slot is protected by done below.
-            self.ready[idx % 2].synchronize()
-            host = self.staging[idx % 2]
+            self.ready[slot].synchronize()
+            host = self.staging[slot]
             staged = []
             offset = 0
             for source, target in sources:
@@ -242,14 +248,16 @@ class WeightPager:
                 offset += source.numel()
             sources = staged
         with torch.cuda.stream(self.copy):
-            self.copy.wait_event(self.done[idx % 2])
+            self.copy.wait_event(self.done[slot])
             for source, target in sources:
                 target.copy_(source, non_blocking=True)
                 self.bytes += source.numel()
-            self.ready[idx % 2].record(self.copy)
+            self.ready[slot].record(self.copy)
             self.transfers += 1
 
     def _start(self, model, args):
+        if self.prefetch and len(self.slots) == 1:
+            raise ValueError("Prefetch requires two device slots")
         if self.busy or torch.cuda.current_stream(self.device) != self.compute:
             raise RuntimeError("Use one non-reentrant inference stream per paged model")
         self.busy = True
@@ -262,12 +270,12 @@ class WeightPager:
             raise RuntimeError("Unexpected paged layer execution order")
         if not self.prefetch:
             self._copy(idx)
-        self.compute.wait_event(self.ready[idx % 2])
+        self.compute.wait_event(self.ready[idx % len(self.slots)])
         if self.prefetch and idx + 1 < len(self.order):
             self._copy(idx + 1)
 
     def _after(self, idx):
-        self.done[idx % 2].record(self.compute)
+        self.done[idx % len(self.slots)].record(self.compute)
         self.index += 1
 
     def _finish(self, model, args, result):

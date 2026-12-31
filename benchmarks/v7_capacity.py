@@ -9,7 +9,7 @@ from w8sc4l3r.router.v4 import MIB, kv_bytes, plan_placement
 from .v5_capacity import MODELS
 
 
-def estimate(size, target_mib):
+def estimate(size, target_mib, *, slots=2, pin_mib=512):
     revision, checkpoint, depth, intermediate = MODELS[size]
     config = SimpleNamespace(num_attention_heads=40, num_key_value_heads=8,
                              num_hidden_layers=depth, hidden_size=5120)
@@ -18,10 +18,10 @@ def estimate(size, target_mib):
     layer = width * (2 * width + 2 * kv + 3 * intermediate) // 2
     fixed = checkpoint - depth * layer - 2 * width * 152064
     budget = int(target_mib * MIB) - 640 * MIB - kv_bytes(config, 128)
-    plan = plan_placement([layer] * depth, fixed, budget)
+    plan = plan_placement([layer] * depth, fixed, budget, slots=slots)
     return dict(size=size, revision=revision, target_limit_mib=target_mib, group_bytes=layer,
                 resident=len(plan.resident), streamed=len(plan.streamed), per_pass_bytes=plan.transfer_bytes,
-                minimum_available_ram_bytes=plan.transfer_bytes + min(plan.transfer_bytes, 512 * MIB)
+                minimum_available_ram_bytes=plan.transfer_bytes + min(plan.transfer_bytes, pin_mib * MIB)
                 + 3072 * MIB)
 
 

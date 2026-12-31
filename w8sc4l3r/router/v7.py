@@ -71,7 +71,8 @@ class _Layer(nn.Module):
         self.capture = self.replay = None
 
     def forward(self, x, **kwargs):
-        if not _replaying.get() or (x.size(1) == 1 and not self.capture):
+        replay = _replaying.get()
+        if not replay or (x.size(1) == 1 and not self.capture):
             return self.layer(x, **kwargs)
         mask = kwargs["attention_mask"]
         if mask is None or mask.ndim != 4 or kwargs["output_attentions"] or not kwargs["use_cache"]:
@@ -89,6 +90,8 @@ class _Layer(nn.Module):
                 parts.append(self.replay.run(x[:, s], one))
             else:
                 parts.append(self.layer(x[:, s], **one)[0])
+            if replay is not True:
+                replay.save(i, self.layer.self_attn.layer_idx)
         return torch.cat(parts, 1), kwargs["past_key_value"]
 
 

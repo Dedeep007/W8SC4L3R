@@ -1,6 +1,8 @@
 # Weight Scaling Router (`w8sc4l3r.router`)
 
-For full-target Qwen2.5-14B decoding on a 6 GB GPU, start with [V7 adaptive drafting and CUDA graph replay](V7.md). The benchmark includes token, logit and cache comparisons with ordinary greedy decoding.
+For full-target Qwen2.5-14B decoding on a 6 GB GPU with branch-aware sibling verification and single-slot paging, start with [V8](V8.md). It cut packed decode transfers to **2,649.61 MiB/token** (**-21.12%** vs V7, **-37.69%** vs ordinary greedy) with exact ID, full-logits, and KV-cache parity across all 136 checked positions; [V8.md](V8.md) separates deterministic byte savings from cross-run wall-clock variance and compares single-slot vs two-slot runs.
+
+For the earlier V7 adaptive drafting baseline, see [V7 adaptive drafting and CUDA graph replay](V7.md). The benchmark includes token, logit and cache comparisons with ordinary greedy decoding.
 
 See [V6 calibrated routing and draft verification](V6.md) for Qwen2.5-14B on a 6 GB GPU, including separate measurements for skipping MLPs and verifying multiple tokens per pass.
 

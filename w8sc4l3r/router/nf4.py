@@ -84,7 +84,7 @@ def _inventory(files):
 
 
 @contextmanager
-def _weights(file, sizes, owners, per_tensor):
+def _weights(file, sizes, owners, per_tensor, immutable=()):
     """After safe_open validation, avoid retaining whole-shard COW mappings.
 
     Windows charges commit for the entire copy-on-write view. Give each
@@ -113,7 +113,10 @@ def _weights(file, sizes, owners, per_tensor):
                 raise ValueError(f"Invalid tensor layout for {key}")
             offset = 8 + length + start
             padding = offset % mmap.ALLOCATIONGRANULARITY
-            view = mmap.mmap(source.fileno(), padding + sizes[key], access=mmap.ACCESS_COPY,
+            # Only unpinned pager sources are immutable. They are exclusively
+            # read by copy_ and never installed as torch parameters.
+            access = mmap.ACCESS_READ if key in immutable else mmap.ACCESS_COPY
+            view = mmap.mmap(source.fileno(), padding + sizes[key], access=access,
                              offset=offset - padding)
             return torch.frombuffer(view, dtype=dtype, count=count, offset=padding).view(info["shape"])
 
@@ -122,7 +125,8 @@ def _weights(file, sizes, owners, per_tensor):
 
 def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
              max_pin_mib=512, device="cuda:0", spread=True, plan_only=False,
-             v5=False, check=None, int8_head=False, stage_pageable=False, v6=False, v7=False):
+             v5=False, check=None, int8_head=False, stage_pageable=False, v6=False, v7=False,
+             single_slot=False):
     """Build a dedicated evaluation model without a full-precision intermediate.
 
     The returned model is inference-only. Never move it, train it, save its
@@ -134,6 +138,9 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     from transformers import AutoConfig, AutoModelForCausalLM
 
     v5 = v5 or v6 or v7
+    if single_slot and not v7:
+        raise ValueError("Single-slot paging requires whole-layer replay")
+    slots = 1 if single_slot else 2
     skip = tuple(skip)
     if v7 and (skip or v6):
         raise ValueError("V7 always verifies with all target layers")
@@ -193,7 +200,7 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
             names = tuple(path.rsplit(".", 1)[0] for path in mlps)
             blocks = {key: index // 7 for key, index in blocks.items()}
             groups = [sum(layer_sizes[i:i + 7]) for i in range(0, len(layer_sizes), 7)]
-            plan = plan_placement(groups, fixed, cap - workspace)
+            plan = plan_placement(groups, fixed, cap - workspace, slots=slots)
         elif v6:
             from .v6 import routed_plan
             plan = routed_plan(names, layer_sizes, fixed, cap - workspace, mlps, skip, sizes)
@@ -214,11 +221,14 @@ def load_nf4(folder, *, limit_mib=4800, max_tokens=256, skip=(), priority=None,
     for i in (skip if v6 else plan.skipped):
         owner, _, attr = mlps[i].rpartition(".")
         setattr(model.get_submodule(owner), attr, ZeroResidual())
-    pager = WeightPager(plan, device, max_pin_mib * MIB, stage_pageable=stage_pageable) if plan.streamed else None
+    pager = (WeightPager(plan, device, max_pin_mib * MIB, stage_pageable=stage_pageable, slots=slots)
+             if plan.streamed else None)
     # The safetensors CPU views remain mapped for unpinned streamed weights.
     parameters = list(model.named_parameters())
+    immutable = ({k for k in packed if blocks[k] in plan.streamed}
+                 if v5 and not max_pin_mib else set())
     for file in files:
-        with _weights(file, sizes, owners, per_tensor=v5) as get_tensor:
+        with _weights(file, sizes, owners, per_tensor=v5, immutable=immutable) as get_tensor:
             for idx, (key, original) in enumerate(parameters):
                 if owners.get(key) != file:
                     continue
